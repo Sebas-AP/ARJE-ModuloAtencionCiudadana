@@ -36,19 +36,52 @@ public class CuadrillasController : CustomBaseController<Cuadrilla, CuadrillaCre
     }
 
     [HttpGet("ubicaciones/ultimas")]
-    [Authorize(Roles = "Administrador")]
+    [Authorize(Roles = "Administrador,Supervisor")]
     public async Task<ActionResult<List<UltimaUbicacionCuadrillaDTO>>> GetUltimasUbicaciones()
     {
         Response.Headers.CacheControl = "no-store";
         var service = _ubicacionesCuadrillaService ?? new UbicacionesCuadrillaService(_context);
         var ubicaciones = await service.GetUltimasAsync(HttpContext.RequestAborted);
+
+        if (_fieldOperationPolicy.IsSupervisor(User))
+        {
+            var sector = _fieldOperationPolicy.GetSupervisorSector(User);
+            if (sector == null)
+            {
+                return Forbid();
+            }
+
+            var idsDelSector = await _context.Cuadrillas
+                .Where(c => c.Sector == sector)
+                .Select(c => c.Id)
+                .ToListAsync();
+            ubicaciones = ubicaciones.Where(u => idsDelSector.Contains(u.IdCuadrilla)).ToList();
+        }
+
         return Ok(ubicaciones);
     }
 
     [HttpGet]
-    [Authorize(Roles = "Administrador")]
-    public override Task<ActionResult<List<CuadrillaDTO>>> Get(int pagina = 1, int registrosPorPagina = 10) =>
-        base.Get(pagina, registrosPorPagina);
+    [Authorize(Roles = "Administrador,Supervisor")]
+    public override async Task<ActionResult<List<CuadrillaDTO>>> Get(int pagina = 1, int registrosPorPagina = 10)
+    {
+        if (!_fieldOperationPolicy.IsSupervisor(User))
+        {
+            return await base.Get(pagina, registrosPorPagina);
+        }
+
+        var sector = _fieldOperationPolicy.GetSupervisorSector(User);
+        if (sector == null)
+        {
+            return Forbid();
+        }
+
+        var queryable = _context.Cuadrillas.Where(c => c.Sector == sector).AsQueryable();
+        var totalRegistros = await queryable.CountAsync();
+        HttpContext.AgregarHeaderCantidadTotalRegistros(totalRegistros);
+        var entidades = await queryable.Paginar(pagina, registrosPorPagina).ToListAsync();
+        return Ok(_mapper.Map<List<CuadrillaDTO>>(entidades));
+    }
 
     [HttpGet("{id:int}", Name = "ObtenerPorId")]
     [Authorize(Roles = "Administrador")]

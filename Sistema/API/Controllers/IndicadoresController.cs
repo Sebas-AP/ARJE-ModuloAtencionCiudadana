@@ -7,7 +7,7 @@ namespace ARJE.Api.Controllers;
 
 [ApiController]
 [Route("api/indicadores")]
-[Authorize(Roles = "Administrador")]
+[Authorize(Roles = "Administrador,Supervisor")]
 public class IndicadoresController : ControllerBase
 {
     private readonly IClasificadorService _clasificador;

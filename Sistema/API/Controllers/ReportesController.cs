@@ -77,6 +77,17 @@ public class ReportesController : ControllerBase
             }
         }
 
+        if (_fieldOperationPolicy.IsSupervisor(User))
+        {
+            var sector = _fieldOperationPolicy.GetSupervisorSector(User);
+            if (sector == null)
+            {
+                return Forbid();
+            }
+
+            queryable = queryable.Where(r => r.CuadrillaAsignada != null && r.CuadrillaAsignada.Sector == sector);
+        }
+
         if (estatus.HasValue)
             queryable = queryable.Where(r => r.Estatus == estatus.Value);
 

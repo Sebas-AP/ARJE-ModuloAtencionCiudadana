@@ -10,4 +10,5 @@ public class CuadrillaDTO
     public string UsuarioApp { get; set; } = string.Empty;
     public EstatusCuadrilla EstatusDisponibilidad { get; set; }
     public int ReportesAsignadosCount { get; set; }
+    public Sector? Sector { get; set; }
 }

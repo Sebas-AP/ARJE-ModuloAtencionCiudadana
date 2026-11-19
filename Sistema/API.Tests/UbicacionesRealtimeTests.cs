@@ -149,12 +149,13 @@ public class UbicacionesRealtimeTests : IDisposable
             })
             .Returns(Task.CompletedTask);
         var clients = new Mock<IHubClients>();
-        clients.SetupGet(c => c.All).Returns(clientProxy.Object);
+        clients.Setup(c => c.Group(UbicacionesHub.AdminGroup)).Returns(clientProxy.Object);
         var hub = new Mock<IHubContext<UbicacionesHub>>();
         hub.SetupGet(h => h.Clients).Returns(clients.Object);
 
         var publisher = new UbicacionesPublisher(
             new UbicacionesCuadrillaService(context),
+            context,
             hub.Object,
             NullLogger<UbicacionesPublisher>.Instance);
 

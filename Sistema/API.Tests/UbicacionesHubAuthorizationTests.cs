@@ -155,6 +155,55 @@ public class UbicacionesHubAuthorizationTests : IAsyncLifetime
         Assert.Equal(21.88m, dto.Posicion!.Latitud);
     }
 
+    [Fact]
+    public async Task Un_supervisor_solo_recibe_ubicaciones_de_cuadrillas_de_su_sector()
+    {
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Cuadrillas.Add(new Cuadrilla { Id = 2, Nombre = "Sur", UsuarioApp = "sur", Sector = Sector.Sur });
+            var existente = await db.Cuadrillas.FindAsync(1);
+            existente!.Sector = Sector.Norte;
+            db.SeguimientosUbicacion.Add(new SeguimientoUbicacion
+            {
+                Id = 2, IdReporte = 1, IdCuadrilla = 2,
+                Latitud = 20.0m, Longitud = -100.0m,
+                FechaHora = DateTime.UtcNow, FechaRecepcion = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var supervisorNorteToken = jwt.GenerarTokenUsuario(new UsuarioSistema
+        { Id = 20, Usuario = "sup_norte", Rol = RolUsuario.Supervisor, Sector = Sector.Norte });
+
+        await using var connection = CreateConnection(supervisorNorteToken);
+        var recibida = new TaskCompletionSource<UltimaUbicacionCuadrillaDTO>(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.On<UltimaUbicacionCuadrillaDTO>(
+            UbicacionesPublisher.EventoUbicacionActualizada,
+            dto => recibida.TrySetResult(dto));
+        await connection.StartAsync();
+
+        using (var scope = app.Services.CreateScope())
+        {
+            var publisher = scope.ServiceProvider.GetRequiredService<IUbicacionesPublisher>();
+            await publisher.PublicarUltimaAsync(2, CancellationToken.None); // cuadrilla del Sur
+        }
+
+        var completadaSur = await Task.WhenAny(recibida.Task, Task.Delay(TimeSpan.FromMilliseconds(500)));
+        Assert.NotSame(recibida.Task, completadaSur); // no debió recibir nada del Sur
+
+        using (var scope = app.Services.CreateScope())
+        {
+            var publisher = scope.ServiceProvider.GetRequiredService<IUbicacionesPublisher>();
+            await publisher.PublicarUltimaAsync(1, CancellationToken.None); // cuadrilla del Norte
+        }
+
+        var completadaNorte = await Task.WhenAny(recibida.Task, Task.Delay(TimeSpan.FromSeconds(5)));
+        Assert.Same(recibida.Task, completadaNorte);
+        var dto = await recibida.Task;
+        Assert.Equal(1, dto.IdCuadrilla);
+    }
+
     private HubConnection CreateConnection(string? token) =>
         new HubConnectionBuilder()
             .WithUrl(new Uri(server.BaseAddress, "hubs/ubicaciones"), options =>

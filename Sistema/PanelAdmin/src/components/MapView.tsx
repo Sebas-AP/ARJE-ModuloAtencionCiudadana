@@ -91,11 +91,12 @@ const DEFAULT_CENTER: [number, number] = [23.6345, -102.5528];
 function RecenterMap({ center, zoom }: { center: [number, number]; zoom?: number }) {
   const map = useMap();
   const hasCenteredOnce = useRef(false);
+  const isPlaceholder = center[0] === DEFAULT_CENTER[0] && center[1] === DEFAULT_CENTER[1];
   useEffect(() => {
-    if (!shouldAutoRecenter(hasCenteredOnce.current)) return;
+    if (!shouldAutoRecenter(hasCenteredOnce.current, isPlaceholder)) return;
     hasCenteredOnce.current = true;
     map.setView(center, zoom || map.getZoom());
-  }, [center, zoom, map]);
+  }, [center, zoom, map, isPlaceholder]);
   return null;
 }
 

@@ -1,3 +1,3 @@
-export function shouldAutoRecenter(hasCenteredOnce: boolean): boolean {
-  return !hasCenteredOnce;
+export function shouldAutoRecenter(hasCenteredOnce: boolean, isPlaceholderCenter: boolean): boolean {
+  return !hasCenteredOnce && !isPlaceholderCenter;
 }

@@ -150,6 +150,7 @@ export interface CuadrillaCreacionDTO {
   usuarioApp: string;
   password: string;
   estatusDisponibilidad: EstatusCuadrilla;
+  sector?: Sector;
   telefonoContacto?: string;
   vehiculo?: string;
 }

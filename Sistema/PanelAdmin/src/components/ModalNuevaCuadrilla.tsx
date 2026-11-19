@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Users, Truck, Phone, Lock, User, PlusCircle } from 'lucide-react';
-import { CuadrillaCreacionDTO, EstatusCuadrilla } from '../types';
+import { CuadrillaCreacionDTO, EstatusCuadrilla, Sector, SECTOR_LABELS } from '../types';
 
 interface ModalNuevaCuadrillaProps {
   isOpen: boolean;
@@ -19,6 +19,7 @@ export const ModalNuevaCuadrilla: React.FC<ModalNuevaCuadrillaProps> = ({
   const [password, setPassword] = useState('');
   const [vehiculo, setVehiculo] = useState('');
   const [telefonoContacto, setTelefonoContacto] = useState('');
+  const [sector, setSector] = useState<Sector | ''>('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,6 +41,7 @@ export const ModalNuevaCuadrilla: React.FC<ModalNuevaCuadrillaProps> = ({
         usuarioApp: usuarioApp.trim(),
         password: password.trim(),
         estatusDisponibilidad: EstatusCuadrilla.Disponible,
+        sector: sector === '' ? undefined : sector,
         vehiculo: vehiculo.trim() || 'Camioneta Utilitaria',
         telefonoContacto: telefonoContacto.trim() || '449-000-0000',
       });
@@ -171,6 +173,33 @@ export const ModalNuevaCuadrilla: React.FC<ModalNuevaCuadrillaProps> = ({
                 outline: 'none',
               }}
             />
+          </div>
+
+          <div style={{ marginBottom: '16px' }}>
+            <label htmlFor="nueva-cuadrilla-sector" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#1E293B', marginBottom: '6px' }}>
+              Sector
+            </label>
+            <select
+              id="nueva-cuadrilla-sector"
+              value={sector}
+              onChange={(e) => setSector(e.target.value === '' ? '' : (Number(e.target.value) as Sector))}
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: '1px solid #CBD5E1',
+                fontSize: '13.5px',
+                outline: 'none',
+                backgroundColor: '#FFFFFF',
+              }}
+            >
+              <option value="">Sin sector asignado</option>
+              {Object.values(Sector).map((valor) => (
+                <option key={valor} value={valor}>
+                  {SECTOR_LABELS[valor]}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>

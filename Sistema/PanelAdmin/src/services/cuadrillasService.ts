@@ -80,6 +80,7 @@ export const cuadrillasService = {
         reportesActivosCount: 0,
         telefonoContacto: dto.telefonoContacto || '449-000-0000',
         vehiculo: dto.vehiculo || 'Camioneta Utilitaria',
+        sector: dto.sector,
       };
       localCuadrillas.push(nueva);
       persistLocalCuadrillas();

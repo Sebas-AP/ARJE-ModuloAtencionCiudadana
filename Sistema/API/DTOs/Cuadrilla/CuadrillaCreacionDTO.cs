@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ARJE.Api.Entidades.Enums;
 
 namespace ARJE.Api.DTOs.Cuadrilla;
 
@@ -18,4 +19,7 @@ public class CuadrillaCreacionDTO
     [Required]
     [StringLength(100, MinimumLength = 6)]
     public string Password { get; set; } = string.Empty;
+
+    [EnumDataType(typeof(Sector))]
+    public Sector? Sector { get; set; }
 }

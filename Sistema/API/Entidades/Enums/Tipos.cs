@@ -33,10 +33,18 @@ public enum EstatusCuadrilla
     FueraServicio = 3
 }
 
+public enum Sector
+{
+    Norte = 1,
+    Centro = 2,
+    Sur = 3
+}
+
 public enum RolUsuario
 {
     Administrador = 1,
-    Cuadrilla = 2
+    Cuadrilla = 2,
+    Supervisor = 3
 }
 
 public enum PrioridadReporte

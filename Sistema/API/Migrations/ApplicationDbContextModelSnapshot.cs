@@ -47,6 +47,9 @@ namespace ARJE.Api.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<int?>("Sector")
+                        .HasColumnType("int");
+
                     b.Property<string>("UsuarioApp")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -313,6 +316,9 @@ namespace ARJE.Api.Migrations
                     b.Property<int>("Rol")
                         .HasColumnType("int");
 
+                    b.Property<int?>("Sector")
+                        .HasColumnType("int");
+
                     b.Property<string>("Usuario")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -333,9 +339,39 @@ namespace ARJE.Api.Migrations
                             Id = 1,
                             Activo = true,
                             Nombre = "Administrador",
-                            PasswordHash = "$2a$11$d1aq3bIi7V5kfsjxV5uZSuezczSzJCaALlXRT2k9oEqd/0QrVBnDa",
+                            PasswordHash = "$2a$11$s4LKODfT4bAOpfNnvX7Xfuf247uVR/Q.unxxwzsW3tFla3Z8KYbM6",
                             Rol = 1,
                             Usuario = "admin"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Activo = true,
+                            Nombre = "Supervisor Sector Norte",
+                            PasswordHash = "$2a$11$v7naO2RkY216oBLd1wMGoe3obUspqcBfVQzBe/ofkR1XGBBT79yom",
+                            Rol = 3,
+                            Sector = 1,
+                            Usuario = "sup_norte"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Activo = true,
+                            Nombre = "Supervisor Sector Sur",
+                            PasswordHash = "$2a$11$gw/UvoTZFTStvKGnqqqMduJKeNrgszUjKGIwtg3hzh3w5XkbqsDIS",
+                            Rol = 3,
+                            Sector = 3,
+                            Usuario = "sup_sur"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Activo = true,
+                            Nombre = "Supervisor Sector Centro",
+                            PasswordHash = "$2a$11$PPht7U89wCX.jrJq0Aq4iOQ1d7wKPia9mSNKo4SEzxUPtw.M0mG2m",
+                            Rol = 3,
+                            Sector = 2,
+                            Usuario = "sup_centro"
                         });
                 });
 

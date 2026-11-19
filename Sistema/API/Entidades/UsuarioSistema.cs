@@ -22,5 +22,7 @@ public class UsuarioSistema : IId
     [Required]
     public RolUsuario Rol { get; set; }
 
+    public Sector? Sector { get; set; }
+
     public bool Activo { get; set; } = true;
 }

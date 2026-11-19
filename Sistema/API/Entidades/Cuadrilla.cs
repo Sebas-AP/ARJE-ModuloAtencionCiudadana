@@ -25,6 +25,8 @@ public class Cuadrilla : IId
     [Required]
     public EstatusCuadrilla EstatusDisponibilidad { get; set; } = EstatusCuadrilla.Disponible;
 
+    public Sector? Sector { get; set; }
+
     public List<Reporte> ReportesAsignados { get; set; } = new();
     public List<Reporte> ReportesSupervisados { get; set; } = new();
     public List<SeguimientoUbicacion> SeguimientosUbicacion { get; set; } = new();

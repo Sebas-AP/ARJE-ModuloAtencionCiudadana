@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Eye, ArrowLeft, MapPin, User, Plus, Truck } from 'lucide-react';
-import { CuadrillaDTO, ReporteDTO, EstatusCuadrilla } from '../types';
+import { CuadrillaDTO, ReporteDTO, EstatusCuadrilla, UsuarioDTO } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { MapView, type MapFocusTarget } from '../components/MapView';
 import { UserBlobatar } from '../components/UserBlobatar';
@@ -15,6 +15,7 @@ interface CuadrillasScreenProps {
   onOpenNuevaCuadrillaModal: () => void;
   onToggleDisponibilidad: (cuadrillaId: number) => void;
   onViewReportesDeCuadrilla: (cuadrillaNombre: string) => void;
+  currentUser: UsuarioDTO | null;
 }
 
 export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
@@ -23,7 +24,10 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
   onOpenNuevaCuadrillaModal,
   onToggleDisponibilidad,
   onViewReportesDeCuadrilla,
+  currentUser,
 }) => {
+  // El Supervisor es de solo lectura: no ve acciones que la API le rechazaría.
+  const puedeOperar = currentUser?.rol !== 'Supervisor';
   const [selectedCuadrilla, setSelectedCuadrilla] = useState<CuadrillaDTO | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | undefined>();
   const focusRequestId = useRef(0);
@@ -125,21 +129,23 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
             </h2>
           </div>
 
-          <button
-            onClick={() => onToggleDisponibilidad(selectedCuadrilla.id)}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: '1px solid #CBD5E1',
-              backgroundColor: '#FFFFFF',
-              color: selectedCuadrilla.disponible ? '#F36B2E' : '#22C55E',
-              fontWeight: 600,
-              fontSize: '12.5px',
-              cursor: 'pointer',
-            }}
-          >
-            {selectedCuadrilla.disponible ? 'Poner en mantenimiento' : 'Marcar disponible'}
-          </button>
+          {puedeOperar && (
+            <button
+              onClick={() => onToggleDisponibilidad(selectedCuadrilla.id)}
+              style={{
+                padding: '6px 14px',
+                borderRadius: '6px',
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FFFFFF',
+                color: selectedCuadrilla.disponible ? '#F36B2E' : '#22C55E',
+                fontWeight: 600,
+                fontSize: '12.5px',
+                cursor: 'pointer',
+              }}
+            >
+              {selectedCuadrilla.disponible ? 'Poner en mantenimiento' : 'Marcar disponible'}
+            </button>
+          )}
         </div>
 
         {/* 1. Reportes Asignados (Figma: chips con nombre y estado) */}
@@ -309,24 +315,26 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
       }}
     >
       {/* Botón Superior para Registrar Nueva Cuadrilla */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button
-          onClick={onOpenNuevaCuadrillaModal}
-          className="btn-primary"
-          style={{
-            padding: '9px 18px',
-            fontSize: '13.5px',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            boxShadow: 'var(--shadow-orange)',
-          }}
-        >
-          <Plus size={17} strokeWidth={2.5} />
-          <span>Registrar cuadrilla</span>
-        </button>
-      </div>
+      {puedeOperar && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <button
+            onClick={onOpenNuevaCuadrillaModal}
+            className="btn-primary"
+            style={{
+              padding: '9px 18px',
+              fontSize: '13.5px',
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              boxShadow: 'var(--shadow-orange)',
+            }}
+          >
+            <Plus size={17} strokeWidth={2.5} />
+            <span>Registrar cuadrilla</span>
+          </button>
+        </div>
+      )}
 
       {/* Sección 1: Cuadrillas activas (Figma) */}
       <div>

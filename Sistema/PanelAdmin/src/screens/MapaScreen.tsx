@@ -13,7 +13,7 @@ import {
   AlertTriangle,
   ChevronRight,
 } from 'lucide-react';
-import { ReporteDTO, CuadrillaDTO, EstatusReporte } from '../types';
+import { ReporteDTO, CuadrillaDTO, EstatusReporte, UsuarioDTO } from '../types';
 import { CategoriaBadge } from '../components/CategoriaBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { MapView, type MapFocusTarget } from '../components/MapView';
@@ -38,6 +38,7 @@ interface MapaScreenProps {
   onSelectReporte: (reporteId: number) => void;
   onOpenAsignarModal: (reporte: ReporteDTO) => void;
   onOpenCorregirModal: (reporte: ReporteDTO) => void;
+  currentUser: UsuarioDTO | null;
 }
 
 export const MapaScreen: React.FC<MapaScreenProps> = ({
@@ -46,7 +47,10 @@ export const MapaScreen: React.FC<MapaScreenProps> = ({
   onSelectReporte,
   onOpenAsignarModal,
   onOpenCorregirModal,
+  currentUser,
 }) => {
+  // El Supervisor es de solo lectura: no ve acciones que la API le rechazaría.
+  const puedeOperar = currentUser?.rol !== 'Supervisor';
   const [filterCategoria, setFilterCategoria] = useState<string>('todas');
   const [filterEstatus, setFilterEstatus] = useState<string>('todos');
   const [showCuadrillas, setShowCuadrillas] = useState<boolean>(true);
@@ -558,14 +562,16 @@ export const MapaScreen: React.FC<MapaScreenProps> = ({
                 gap: '8px',
               }}
             >
-              <button
-                onClick={() => onSelectReporte(selectedReporte.id)}
-                className="btn btn-primary"
-                style={{ width: '100%', fontSize: '13px' }}
-              >
-                <Eye size={16} />
-                <span>Ver Seguimiento Detallado</span>
-              </button>
+              {puedeOperar && (
+                <button
+                  onClick={() => onSelectReporte(selectedReporte.id)}
+                  className="btn btn-primary"
+                  style={{ width: '100%', fontSize: '13px' }}
+                >
+                  <Eye size={16} />
+                  <span>Ver Seguimiento Detallado</span>
+                </button>
+              )}
 
               <button
                 onClick={centrarMapa}
@@ -575,35 +581,37 @@ export const MapaScreen: React.FC<MapaScreenProps> = ({
                 Centrar en el mapa
               </button>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                <button
-                  onClick={() => onOpenAsignarModal(selectedReporte)}
-                  className="btn"
-                  style={{
-                    backgroundColor: 'var(--color-white)',
-                    border: '1px solid var(--color-border)',
-                    fontSize: '12px',
-                    padding: '8px',
-                  }}
-                >
-                  <UserPlus size={14} />
-                  <span>Asignar</span>
-                </button>
+              {puedeOperar && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <button
+                    onClick={() => onOpenAsignarModal(selectedReporte)}
+                    className="btn"
+                    style={{
+                      backgroundColor: 'var(--color-white)',
+                      border: '1px solid var(--color-border)',
+                      fontSize: '12px',
+                      padding: '8px',
+                    }}
+                  >
+                    <UserPlus size={14} />
+                    <span>Asignar</span>
+                  </button>
 
-                <button
-                  onClick={() => onOpenCorregirModal(selectedReporte)}
-                  className="btn"
-                  style={{
-                    backgroundColor: 'var(--color-white)',
-                    border: '1px solid var(--color-border)',
-                    fontSize: '12px',
-                    padding: '8px',
-                  }}
-                >
-                  <Sparkles size={14} color="var(--color-royal-blue)" />
-                  <span>Corregir IA</span>
-                </button>
-              </div>
+                  <button
+                    onClick={() => onOpenCorregirModal(selectedReporte)}
+                    className="btn"
+                    style={{
+                      backgroundColor: 'var(--color-white)',
+                      border: '1px solid var(--color-border)',
+                      fontSize: '12px',
+                      padding: '8px',
+                    }}
+                  >
+                    <Sparkles size={14} color="var(--color-royal-blue)" />
+                    <span>Corregir IA</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}

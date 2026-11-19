@@ -2,7 +2,6 @@ import {
   TipoProblema,
   EstatusReporte,
   EstatusCuadrilla,
-  RolUsuario,
   ReporteDetalleDTO,
   CuadrillaDTO,
   UsuarioDTO,
@@ -19,7 +18,7 @@ export const MOCK_ADMIN_USER: UsuarioDTO = {
   id: 1,
   nombre: 'Administrador General ARJE',
   usuario: 'admin',
-  rol: RolUsuario.Administrador,
+  rol: 'Administrador',
   activo: true,
 };
 

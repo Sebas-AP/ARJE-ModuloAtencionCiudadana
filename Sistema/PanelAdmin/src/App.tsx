@@ -30,7 +30,7 @@ import { reportesService } from './services/reportesService';
 import { cuadrillasService } from './services/cuadrillasService';
 import { indicadoresService } from './services/indicadoresService';
 import { authService } from './services/authService';
-import { defaultTabForRole } from './services/roleAccess';
+import { defaultTabForRole, isTabAllowedForRole } from './services/roleAccess';
 import { ubicacionesStore } from './hooks/useUbicacionesCuadrillas';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 
@@ -166,8 +166,16 @@ export function App() {
     showToast('Sesión finalizada correctamente', 'info');
   };
 
+  // Navegación con sesión activa: nunca lleva a una pestaña que el rol no puede ver.
+  const navigateTo = (tab: ScreenTab) => {
+    if (isTabAllowedForRole(tab, currentUser?.rol as string | undefined)) {
+      setCurrentTab(tab);
+    }
+  };
+
   // Selección de reporte para seguimiento
   const handleSelectReporte = (id: number) => {
+    if (!isTabAllowedForRole('seguimiento', currentUser?.rol as string | undefined)) return;
     setSelectedReporteId(id);
     setCurrentTab('seguimiento');
   };
@@ -351,7 +359,7 @@ export function App() {
   return (
     <Layout
       currentTab={currentTab}
-      onSelectTab={(tab) => setCurrentTab(tab)}
+      onSelectTab={navigateTo}
       currentUser={currentUser}
       onLogout={handleLogout}
       reportes={reportes}
@@ -367,8 +375,8 @@ export function App() {
           metrics={metrics}
           onSelectReporte={handleSelectReporte}
           onOpenAsignarModal={(r) => setAsignarReporte(r)}
-          onNavigateToReportes={() => setCurrentTab('reportes')}
-          onNavigateToCuadrillas={() => setCurrentTab('cuadrillas')}
+          onNavigateToReportes={() => navigateTo('reportes')}
+          onNavigateToCuadrillas={() => navigateTo('cuadrillas')}
         />
       )}
 
@@ -387,7 +395,7 @@ export function App() {
         <SeguimientoScreen
           reporte={currentReporte}
           cuadrillas={cuadrillas}
-          onBack={() => setCurrentTab('reportes')}
+          onBack={() => navigateTo('reportes')}
           onOpenAsignarModal={(r) => setAsignarReporte(r)}
           onOpenCorregirModal={(r) => setCorregirReporte(r)}
           onOpenSupervisionModal={(r) => setSupervisionReporte(r)}
@@ -402,6 +410,7 @@ export function App() {
           onSelectReporte={handleSelectReporte}
           onOpenAsignarModal={(r) => setAsignarReporte(r)}
           onOpenCorregirModal={(r) => setCorregirReporte(r)}
+          currentUser={currentUser}
         />
       )}
 
@@ -411,7 +420,8 @@ export function App() {
           reportes={reportes}
           onOpenNuevaCuadrillaModal={() => setNuevaCuadrillaOpen(true)}
           onToggleDisponibilidad={handleToggleDisponibilidad}
-          onViewReportesDeCuadrilla={() => setCurrentTab('reportes')}
+          onViewReportesDeCuadrilla={() => navigateTo('reportes')}
+          currentUser={currentUser}
         />
       )}
 

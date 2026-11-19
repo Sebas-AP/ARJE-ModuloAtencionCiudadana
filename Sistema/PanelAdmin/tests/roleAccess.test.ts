@@ -16,6 +16,15 @@ test('un administrador puede ver cualquier pestaña', () => {
   assert.equal(isTabAllowedForRole('reportes', 'Administrador'), true);
 });
 
+test('un rol desconocido o ausente queda restringido (fail-closed)', () => {
+  for (const rol of [undefined, null, '', 'Cuadrilla', 'administrador', '1']) {
+    assert.equal(isTabAllowedForRole('dashboard', rol), false);
+    assert.equal(isTabAllowedForRole('reportes', rol), false);
+    assert.equal(isTabAllowedForRole('seguimiento', rol), false);
+    assert.equal(isTabAllowedForRole('mapa', rol), true);
+  }
+});
+
 test('la pestaña por defecto es cuadrillas para supervisor y dashboard para los demás', () => {
   assert.equal(defaultTabForRole('Supervisor'), 'cuadrillas');
   assert.equal(defaultTabForRole('Administrador'), 'dashboard');

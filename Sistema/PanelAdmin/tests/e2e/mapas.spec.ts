@@ -152,7 +152,7 @@ async function preparePage(page: Page, tileFailureBudget = 0): Promise<{ getSock
       id: 1,
       nombre: 'Administrador E2E',
       usuario: 'admin',
-      rol: 1,
+      rol: 'Administrador',
       activo: true,
     }));
   });

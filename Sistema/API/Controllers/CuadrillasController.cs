@@ -122,6 +122,7 @@ public class CuadrillasController : CustomBaseController<Cuadrilla, CuadrillaCre
     }
 
     [HttpGet("me")]
+    [Authorize(Roles = "Cuadrilla")]
     public async Task<ActionResult<CuadrillaDTO>> GetMe()
     {
         var idStr = User.FindFirstValue(ClaimTypes.NameIdentifier);

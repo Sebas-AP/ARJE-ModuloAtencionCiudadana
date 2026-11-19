@@ -176,6 +176,7 @@ public class CuadrillasController : CustomBaseController<Cuadrilla, CuadrillaCre
     }
 
     [HttpPut("{id:int}/disponibilidad")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     public async Task<ActionResult> PutDisponibilidad(int id, [FromBody] CuadrillaDisponibilidadDTO disponibilidadDTO)
     {
         if (_fieldOperationPolicy.IsCuadrilla(User) &&

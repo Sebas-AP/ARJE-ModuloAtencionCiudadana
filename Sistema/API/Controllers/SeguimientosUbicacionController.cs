@@ -42,6 +42,7 @@ public class SeguimientosUbicacionController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     public async Task<ActionResult> Post(int idReporte, [FromBody] SeguimientoUbicacionBatchDTO batchDTO)
     {
         var reporte = await _context.Reportes.FindAsync(idReporte);
@@ -150,6 +151,7 @@ public class SeguimientosUbicacionController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     [OutputCache(Tags = new[] { "ubicaciones" })]
     public async Task<ActionResult<List<SeguimientoUbicacionDTO>>> Get(int idReporte, [FromQuery] int pagina = 1, [FromQuery] int registrosPorPagina = 50)
     {
@@ -179,6 +181,7 @@ public class SeguimientosUbicacionController : ControllerBase
     }
 
     [HttpGet("ultima")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     [OutputCache(Tags = new[] { "ubicaciones" })]
     public async Task<ActionResult<SeguimientoUbicacionDTO>> GetUltima(int idReporte)
     {

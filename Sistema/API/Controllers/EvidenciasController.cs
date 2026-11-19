@@ -35,6 +35,7 @@ public class EvidenciasController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     [OutputCache(Tags = new[] { "evidencias" })]
     public async Task<ActionResult<EvidenciaDTO>> Get(int id)
     {
@@ -57,6 +58,7 @@ public class EvidenciasController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     public async Task<ActionResult> Delete(int id)
     {
         var evidencia = await _context.Evidencias

@@ -497,6 +497,7 @@ public class ReportesController : ControllerBase
     }
 
     [HttpPut("{id:int}/tiempo-estimado")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     public async Task<ActionResult> PutTiempoEstimado(int id, [FromBody] ActualizarTiempoEstimadoDTO dto)
     {
         var limiteMaximo = dto.Unidad == UnidadTiempoEstimado.Dias ? 30 : 240;
@@ -525,6 +526,7 @@ public class ReportesController : ControllerBase
     }
 
     [HttpPut("{id:int}/motivo-proceso")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     public async Task<ActionResult> PutMotivoEnProceso(int id, [FromBody] ActualizarMotivoEnProcesoDTO dto)
     {
         if (dto.Motivo == MotivoEnProceso.Otro && string.IsNullOrWhiteSpace(dto.Detalle))
@@ -597,6 +599,7 @@ public class ReportesController : ControllerBase
     }
 
     [HttpPut("{id:int}/comentarios-resolucion")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     public async Task<ActionResult> PutComentariosResolucion(int id, [FromBody] ActualizarComentariosResolucionDTO dto)
     {
         if (dto.Motivo == MotivoResolucion.Otro
@@ -625,6 +628,7 @@ public class ReportesController : ControllerBase
     }
 
     [HttpPut("{id:int}/supervision/resultado")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     public async Task<ActionResult> PutResultadoSupervision(int id, [FromBody] ResolverSupervisionDTO dto)
     {
         var reporte = await _context.Reportes.FindAsync(id);
@@ -665,6 +669,7 @@ public class ReportesController : ControllerBase
     }
 
     [HttpPut("{id:int}/estatus")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     public async Task<ActionResult> PutEstatus(int id, [FromBody] EstatusReporte nuevoEstatus)
     {
         var reporte = await _context.Reportes
@@ -736,6 +741,7 @@ public class ReportesController : ControllerBase
     }
 
     [HttpPost("{id:int}/evidencias")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     public async Task<ActionResult<EvidenciaDTO>> PostEvidencia(int id, [FromForm] EvidenciaCreacionDTO creacionDTO)
     {
         var reporte = await _context.Reportes.FindAsync(id);
@@ -854,6 +860,7 @@ public class ReportesController : ControllerBase
     }
 
     [HttpGet("{id:int}/evidencias")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
     [OutputCache(Tags = new[] { "reportes" })]
     public async Task<ActionResult<List<EvidenciaDTO>>> GetEvidencias(int id)
     {

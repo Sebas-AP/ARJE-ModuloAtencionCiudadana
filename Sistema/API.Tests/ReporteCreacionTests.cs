@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using ARJE.Api.Controllers;
+using ARJE.Api.DTOs.Indicadores;
 using ARJE.Api.Entidades;
 using ARJE.Api.Entidades.Enums;
 using ARJE.Api.Servicios;
@@ -135,6 +136,9 @@ public class ReporteCreacionTests : IAsyncLifetime
                 TipoProblema = "Otro",
                 Prioridad = PrioridadReporte.Alta
             });
+
+        public Task<ReporteIndicadoresIADTO> GenerarReporteIndicadoresAsync(IndicadoresSnapshotRequestDTO snapshot) =>
+            Task.FromResult(new ReporteIndicadoresIADTO { ResumenEjecutivo = "Resumen de prueba", GeneradoConIA = false });
     }
 
     private sealed class TestFileStorage : IAlmacenadorArchivos

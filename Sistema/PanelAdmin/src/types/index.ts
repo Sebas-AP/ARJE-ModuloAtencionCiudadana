@@ -4,48 +4,82 @@
  */
 
 // Enums del sistema
-export enum TipoProblema {
-  Fuga = 1,
-  FaltaAbastecimiento = 2,
-  InstalacionRota = 3,
-  UsoIndebido = 4,
-  Otro = 5,
-}
+//
+// shortcut: usamos el patrón "objeto const + alias de tipo" en vez de `enum` porque
+// `node --test` ejecuta estos .ts directamente con el type-stripping nativo de Node,
+// que no soporta la sintaxis `enum` (ver https://nodejs.org/api/typescript.html).
+// El valor/nombre/uso (`TipoProblema.Fuga`, `tipo: TipoProblema`) es idéntico a un enum;
+// solo se pierde el mapeo inverso numérico automático (ver TIPO_PROBLEMA_LABELS más abajo
+// para el único caso del código que lo necesitaba).
+export const TipoProblema = {
+  Fuga: 1,
+  FaltaAbastecimiento: 2,
+  InstalacionRota: 3,
+  UsoIndebido: 4,
+  Otro: 5,
+} as const;
+export type TipoProblema = (typeof TipoProblema)[keyof typeof TipoProblema];
 
-export enum EstatusReporte {
-  Nuevo = 1,
-  Asignado = 2,
-  LevantandoInformacion = 3,
-  EnProceso = 4,
-  Completado = 5,
-  EnSupervision = 6,
-  Cerrado = 7,
-}
+export const TIPO_PROBLEMA_LABELS: Record<TipoProblema, string> = {
+  [TipoProblema.Fuga]: 'Fuga',
+  [TipoProblema.FaltaAbastecimiento]: 'FaltaAbastecimiento',
+  [TipoProblema.InstalacionRota]: 'InstalacionRota',
+  [TipoProblema.UsoIndebido]: 'UsoIndebido',
+  [TipoProblema.Otro]: 'Otro',
+};
 
-export enum PrioridadReporte {
-  Baja = 1,
-  Media = 2,
-  Alta = 3,
-  Critica = 4,
-}
+export const EstatusReporte = {
+  Nuevo: 1,
+  Asignado: 2,
+  LevantandoInformacion: 3,
+  EnProceso: 4,
+  Completado: 5,
+  EnSupervision: 6,
+  Cerrado: 7,
+} as const;
+export type EstatusReporte = (typeof EstatusReporte)[keyof typeof EstatusReporte];
+
+export const PrioridadReporte = {
+  Baja: 1,
+  Media: 2,
+  Alta: 3,
+  Critica: 4,
+} as const;
+export type PrioridadReporte = (typeof PrioridadReporte)[keyof typeof PrioridadReporte];
 
 export type NivelPrioridad = 'Critica' | 'Alta' | 'Media' | 'Baja';
 
-export enum TipoEvidencia {
-  Inicial = 1,
-  Resolucion = 2,
-}
+export const TipoEvidencia = {
+  Inicial: 1,
+  Resolucion: 2,
+} as const;
+export type TipoEvidencia = (typeof TipoEvidencia)[keyof typeof TipoEvidencia];
 
-export enum EstatusCuadrilla {
-  Disponible = 1,
-  Ocupada = 2,
-  FueraServicio = 3,
-}
+export const EstatusCuadrilla = {
+  Disponible: 1,
+  Ocupada: 2,
+  FueraServicio: 3,
+} as const;
+export type EstatusCuadrilla = (typeof EstatusCuadrilla)[keyof typeof EstatusCuadrilla];
 
-export enum RolUsuario {
-  Administrador = 1,
-  Cuadrilla = 2,
-}
+export const Sector = {
+  Norte: 1,
+  Centro: 2,
+  Sur: 3,
+} as const;
+export type Sector = (typeof Sector)[keyof typeof Sector];
+
+export const SECTOR_LABELS: Record<Sector, string> = {
+  [Sector.Norte]: 'Sector Norte',
+  [Sector.Centro]: 'Sector Centro',
+  [Sector.Sur]: 'Sector Sur',
+};
+
+export const RolUsuario = {
+  Administrador: 1,
+  Cuadrilla: 2,
+} as const;
+export type RolUsuario = (typeof RolUsuario)[keyof typeof RolUsuario];
 
 // DTOs de Usuario y Autenticación
 export interface UsuarioDTO {
@@ -92,6 +126,7 @@ export interface CuadrillaDTO {
   integrantes?: any; // string o string[]
   usuarioApp: string;
   estatusDisponibilidad: EstatusCuadrilla;
+  sector?: Sector;
   reportesActivosCount?: number;
   telefonoContacto?: string;
   telefono?: string;

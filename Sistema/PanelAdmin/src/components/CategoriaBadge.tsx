@@ -1,6 +1,6 @@
 import React from 'react';
 import { Droplet, AlertTriangle, Wrench, ShieldAlert, HelpCircle, Sparkles } from 'lucide-react';
-import { TipoProblema } from '../types';
+import { TipoProblema, TIPO_PROBLEMA_LABELS } from '../types';
 
 interface CategoriaBadgeProps {
   categoria?: string | null;
@@ -18,7 +18,7 @@ export const CategoriaBadge: React.FC<CategoriaBadgeProps> = ({
   showAiIcon = true,
   size = 'md',
 }) => {
-  const displayCategory = categoria || (tipoProblema ? TipoProblema[tipoProblema] : 'Sin clasificar');
+  const displayCategory = categoria || (tipoProblema ? TIPO_PROBLEMA_LABELS[tipoProblema] : 'Sin clasificar');
 
   // Determinar color e ícono según la categoría clasificada
   const getCategoryTheme = (cat: string) => {

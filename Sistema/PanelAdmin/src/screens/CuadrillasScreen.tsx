@@ -6,6 +6,8 @@ import { MapView, type MapFocusTarget } from '../components/MapView';
 import { UserBlobatar } from '../components/UserBlobatar';
 import { useUbicacionesCuadrillas } from '../hooks/useUbicacionesCuadrillas';
 import { toCrewMapPositions } from '../services/ubicacionesModel';
+import { useIsMobile } from '../hooks/useIsMobile';
+import { groupCuadrillasBySector } from '../services/cuadrillasSectorModel';
 
 interface CuadrillasScreenProps {
   cuadrillas: CuadrillaDTO[];
@@ -47,6 +49,8 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
   const cuadrillasInactivas = cuadrillas.filter(
     (c) => c.activo === false || c.estatusDisponibilidad === EstatusCuadrilla.FueraServicio
   );
+  const isMobile = useIsMobile();
+  const sectorGroups = useMemo(() => groupCuadrillasBySector(cuadrillasActivas), [cuadrillasActivas]);
 
   // Si hay una cuadrilla seleccionada, mostrar la pantalla de detalle de Figma ("Cuadrilla 1")
   if (selectedCuadrilla) {
@@ -337,66 +341,39 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
           Cuadrillas activas
         </h2>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {cuadrillasActivas.length === 0 ? (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: '16px',
+            alignItems: 'start',
+          }}
+        >
+          {sectorGroups.length === 0 ? (
             <div style={{ padding: '20px', color: 'var(--color-text-muted)', backgroundColor: '#FFFFFF', borderRadius: '8px' }}>
               No hay cuadrillas activas registradas.
             </div>
           ) : (
-            cuadrillasActivas.map((cuad) => (
-              <div
-                key={cuad.id}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  padding: '14px 20px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: '15px',
-                    fontWeight: 700,
-                    color: 'var(--color-dark-navy)',
-                  }}
-                >
-                  {cuad.nombre}
-                </span>
-
-                {/* Botón Ojo Azul de Figma (#0057D9) con gradiente eléctrico */}
-                <button
-                  onClick={() => setSelectedCuadrilla(cuad)}
-                  title={`Ver detalle de ${cuad.nombre}`}
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    background: 'var(--gradient-electric)',
-                    color: '#FFFFFF',
-                    border: 'none',
-                    borderRadius: '8px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 6px rgba(0, 87, 217, 0.28)',
-                    transition: 'all 0.18s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-1px)';
-                    e.currentTarget.style.boxShadow = '0 4px 10px rgba(0, 87, 217, 0.4)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 2px 6px rgba(0, 87, 217, 0.28)';
-                  }}
-                >
-                  <Eye size={18} color="#FFFFFF" strokeWidth={2.2} />
-                </button>
+            sectorGroups.map((grupo) => (
+              <div key={grupo.titulo} style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #CBD5E1', overflow: 'hidden' }}>
+                <div style={{ padding: '10px 16px', backgroundColor: '#E8F0FE', borderBottom: '1px solid #CBD5E1', fontWeight: 700, fontSize: '14px', color: 'var(--color-royal-blue)' }}>
+                  {grupo.titulo}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {grupo.cuadrillas.map((cuad) => (
+                    <button
+                      key={cuad.id}
+                      onClick={() => setSelectedCuadrilla(cuad)}
+                      style={{
+                        display: 'block', width: '100%', textAlign: 'left', padding: '12px 16px',
+                        border: 'none', borderTop: '1px solid #F1F5F9', backgroundColor: 'transparent',
+                        fontSize: '14px', fontWeight: 600, color: 'var(--color-dark-navy)', cursor: 'pointer',
+                      }}
+                    >
+                      {cuad.nombre}
+                    </button>
+                  ))}
+                </div>
               </div>
             ))
           )}

@@ -95,6 +95,7 @@ using (var scope = app.Services.CreateScope())
     }
 
     await CuadrillasIniciales.AsegurarRegistradasAsync(dbContext);
+    await SupervisoresIniciales.AsegurarRegistradasAsync(dbContext);
 }
 
 if (app.Environment.IsDevelopment())

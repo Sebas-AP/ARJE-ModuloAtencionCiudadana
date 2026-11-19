@@ -2,8 +2,6 @@
 
 #nullable disable
 
-#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
-
 namespace ARJE.Api.Migrations
 {
     /// <inheritdoc />
@@ -31,35 +29,16 @@ namespace ARJE.Api.Migrations
                 column: "Sector",
                 value: null);
 
-            migrationBuilder.InsertData(
-                table: "UsuariosSistema",
-                columns: new[] { "Id", "Activo", "Nombre", "PasswordHash", "Rol", "Sector", "Usuario" },
-                values: new object[,]
-                {
-                    { 2, true, "Supervisor Sector Norte", "$2a$11$v7naO2RkY216oBLd1wMGoe3obUspqcBfVQzBe/ofkR1XGBBT79yom", 3, 1, "sup_norte" },
-                    { 3, true, "Supervisor Sector Sur", "$2a$11$gw/UvoTZFTStvKGnqqqMduJKeNrgszUjKGIwtg3hzh3w5XkbqsDIS", 3, 3, "sup_sur" },
-                    { 4, true, "Supervisor Sector Centro", "$2a$11$PPht7U89wCX.jrJq0Aq4iOQ1d7wKPia9mSNKo4SEzxUPtw.M0mG2m", 3, 2, "sup_centro" }
-                });
+            // Las cuadrillas demo ya existentes nunca reciben sector de CuadrillasIniciales
+            // (no toca filas existentes), así que se asigna aquí una única vez.
+            migrationBuilder.Sql("UPDATE Cuadrillas SET Sector = 1 WHERE UsuarioApp = 'cuadrilla_norte' AND Sector IS NULL");
+            migrationBuilder.Sql("UPDATE Cuadrillas SET Sector = 2 WHERE UsuarioApp = 'cuadrilla_centro' AND Sector IS NULL");
+            migrationBuilder.Sql("UPDATE Cuadrillas SET Sector = 3 WHERE UsuarioApp = 'cuadrilla_sur' AND Sector IS NULL");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DeleteData(
-                table: "UsuariosSistema",
-                keyColumn: "Id",
-                keyValue: 2);
-
-            migrationBuilder.DeleteData(
-                table: "UsuariosSistema",
-                keyColumn: "Id",
-                keyValue: 3);
-
-            migrationBuilder.DeleteData(
-                table: "UsuariosSistema",
-                keyColumn: "Id",
-                keyValue: 4);
-
             migrationBuilder.DropColumn(
                 name: "Sector",
                 table: "UsuariosSistema");

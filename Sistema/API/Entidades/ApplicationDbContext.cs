@@ -108,33 +108,6 @@ public class ApplicationDbContext : DbContext
                 Usuario = "admin",
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!"),
                 Rol = RolUsuario.Administrador
-            },
-            new UsuarioSistema
-            {
-                Id = 2,
-                Nombre = "Supervisor Sector Norte",
-                Usuario = "sup_norte",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("SPnorte123!"),
-                Rol = RolUsuario.Supervisor,
-                Sector = Sector.Norte
-            },
-            new UsuarioSistema
-            {
-                Id = 3,
-                Nombre = "Supervisor Sector Sur",
-                Usuario = "sup_sur",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("SPsur123!"),
-                Rol = RolUsuario.Supervisor,
-                Sector = Sector.Sur
-            },
-            new UsuarioSistema
-            {
-                Id = 4,
-                Nombre = "Supervisor Sector Centro",
-                Usuario = "sup_centro",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("SPcentro123!"),
-                Rol = RolUsuario.Supervisor,
-                Sector = Sector.Centro
             }
         );
     }

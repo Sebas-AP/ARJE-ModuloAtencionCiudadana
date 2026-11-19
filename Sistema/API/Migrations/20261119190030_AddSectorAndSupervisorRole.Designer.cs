@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ARJE.Api.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261119174734_AddSectorAndSupervisorRole")]
+    [Migration("20261119190030_AddSectorAndSupervisorRole")]
     partial class AddSectorAndSupervisorRole
     {
         /// <inheritdoc />
@@ -342,39 +342,9 @@ namespace ARJE.Api.Migrations
                             Id = 1,
                             Activo = true,
                             Nombre = "Administrador",
-                            PasswordHash = "$2a$11$s4LKODfT4bAOpfNnvX7Xfuf247uVR/Q.unxxwzsW3tFla3Z8KYbM6",
+                            PasswordHash = "$2a$11$hzp8UrDEV211s/SdiiDpY.Dye43hC6qWvlC9VIC4B2q2hEfseZXLK",
                             Rol = 1,
                             Usuario = "admin"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Activo = true,
-                            Nombre = "Supervisor Sector Norte",
-                            PasswordHash = "$2a$11$v7naO2RkY216oBLd1wMGoe3obUspqcBfVQzBe/ofkR1XGBBT79yom",
-                            Rol = 3,
-                            Sector = 1,
-                            Usuario = "sup_norte"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Activo = true,
-                            Nombre = "Supervisor Sector Sur",
-                            PasswordHash = "$2a$11$gw/UvoTZFTStvKGnqqqMduJKeNrgszUjKGIwtg3hzh3w5XkbqsDIS",
-                            Rol = 3,
-                            Sector = 3,
-                            Usuario = "sup_sur"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Activo = true,
-                            Nombre = "Supervisor Sector Centro",
-                            PasswordHash = "$2a$11$PPht7U89wCX.jrJq0Aq4iOQ1d7wKPia9mSNKo4SEzxUPtw.M0mG2m",
-                            Rol = 3,
-                            Sector = 2,
-                            Usuario = "sup_centro"
                         });
                 });
 

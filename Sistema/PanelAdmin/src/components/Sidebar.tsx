@@ -14,6 +14,7 @@ import {
 import { UsuarioDTO } from '../types';
 import arjeLogoWhite from '../assets/arje-logo-white.png';
 import { UserBlobatar } from './UserBlobatar';
+import { isTabAllowedForRole } from '../services/roleAccess';
 
 export type ScreenTab = 'dashboard' | 'reportes' | 'cuadrillas' | 'indicadores' | 'seguimiento' | 'mapa';
 
@@ -70,6 +71,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: Map,
     },
   ];
+
+  const visibleMenuItems = menuItems.filter((item) =>
+    isTabAllowedForRole(item.id, currentUser?.rol as string | undefined)
+  );
 
   return (
     <aside
@@ -177,7 +182,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           gap: '8px',
         }}
       >
-        {menuItems.map((item) => {
+        {visibleMenuItems.map((item) => {
           const Icon = item.icon;
           const isActive =
             currentTab === item.id ||

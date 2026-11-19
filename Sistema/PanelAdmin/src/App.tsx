@@ -30,6 +30,7 @@ import { reportesService } from './services/reportesService';
 import { cuadrillasService } from './services/cuadrillasService';
 import { indicadoresService } from './services/indicadoresService';
 import { authService } from './services/authService';
+import { defaultTabForRole } from './services/roleAccess';
 import { ubicacionesStore } from './hooks/useUbicacionesCuadrillas';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 
@@ -46,7 +47,9 @@ export function App() {
   );
 
   // Navegación
-  const [currentTab, setCurrentTab] = useState<ScreenTab>('dashboard');
+  const [currentTab, setCurrentTab] = useState<ScreenTab>(() =>
+    defaultTabForRole(authService.getCurrentUser()?.rol as string | undefined)
+  );
   const [selectedReporteId, setSelectedReporteId] = useState<number | null>(null);
 
   // Datos Operativos
@@ -151,6 +154,7 @@ export function App() {
   // Manejo de Autenticación
   const handleLoginSuccess = (user: UsuarioDTO) => {
     setCurrentUser(user);
+    setCurrentTab(defaultTabForRole(user.rol as string));
     showToast(`Bienvenido al sistema ARJE, ${user.nombre}`, 'success');
   };
 

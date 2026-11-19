@@ -26,6 +26,11 @@ public class JwtService : IJwtService
             new("nombreCompleto", usuario.Nombre ?? usuario.Usuario)
         };
 
+        if (usuario.Sector.HasValue)
+        {
+            claims.Add(new Claim("sector", usuario.Sector.Value.ToString()));
+        }
+
         return CrearToken(claims);
     }
 

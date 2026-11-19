@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using ARJE.Api.Entidades;
 using ARJE.Api.Entidades.Enums;
 using ARJE.Api.Servicios;
@@ -89,4 +90,32 @@ public class FieldOperationPolicyTests
     public void Without_active_reports_preserves_requested_availability(EstatusCuadrilla requested) =>
         Assert.Equal(requested, policy.ResolveAvailability(requested,
             [EstatusReporte.Completado, EstatusReporte.EnSupervision, EstatusReporte.Cerrado]));
+
+    [Fact]
+    public void IsSupervisor_es_verdadero_solo_para_el_rol_Supervisor()
+    {
+        var policy = new FieldOperationPolicy();
+        var supervisor = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Role, "Supervisor")], "test"));
+        var admin = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Role, "Administrador")], "test"));
+
+        Assert.True(policy.IsSupervisor(supervisor));
+        Assert.False(policy.IsSupervisor(admin));
+    }
+
+    [Fact]
+    public void GetSupervisorSector_lee_el_claim_sector_y_null_si_falta_o_es_invalido()
+    {
+        var policy = new FieldOperationPolicy();
+        var conSector = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("sector", "Norte")], "test"));
+        var sinSector = new ClaimsPrincipal(new ClaimsIdentity([], "test"));
+        var sectorInvalido = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("sector", "NoExiste")], "test"));
+
+        Assert.Equal(Sector.Norte, policy.GetSupervisorSector(conSector));
+        Assert.Null(policy.GetSupervisorSector(sinSector));
+        Assert.Null(policy.GetSupervisorSector(sectorInvalido));
+    }
 }

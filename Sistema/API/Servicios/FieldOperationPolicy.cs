@@ -28,6 +28,12 @@ public class FieldOperationPolicy
     public bool IsCuadrilla(ClaimsPrincipal user) =>
         user.HasClaim("tipo", "Cuadrilla") || user.IsInRole("Cuadrilla");
 
+    public bool IsSupervisor(ClaimsPrincipal user) =>
+        user.IsInRole("Supervisor");
+
+    public Sector? GetSupervisorSector(ClaimsPrincipal user) =>
+        Enum.TryParse<Sector>(user.FindFirstValue("sector"), out var sector) ? sector : null;
+
     public bool CanAccessAssignedReport(Reporte reporte, ClaimsPrincipal user) =>
         int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var authenticatedId) &&
         EnsureAssignedToAuthenticatedCuadrilla(reporte, authenticatedId).IsAllowed;

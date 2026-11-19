@@ -1,4 +1,5 @@
 using ARJE.Api.Entidades;
+using ARJE.Api.Entidades.Enums;
 using ARJE.Api.Servicios;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +21,8 @@ public class CuadrillasInicialesTests
         {
             Nombre = "Cuadrilla test existente",
             UsuarioApp = "cuadrilla_norte",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("ContraseñaPropia123!")
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("ContraseñaPropia123!"),
+            Sector = Sector.Norte
         });
         await context.SaveChangesAsync();
 
@@ -28,7 +30,12 @@ public class CuadrillasInicialesTests
         await CuadrillasIniciales.AsegurarRegistradasAsync(context);
 
         var cuadrillas = await context.Cuadrillas.OrderBy(c => c.UsuarioApp).ToListAsync();
-        Assert.Equal(3, cuadrillas.Count);
+        Assert.Equal(6, cuadrillas.Count);
+        var porSector = cuadrillas.Where(c => c.Sector != null).ToList();
+        Assert.Equal(6, porSector.Count);
+        Assert.Equal(2, cuadrillas.Count(c => c.Sector == Sector.Norte));
+        Assert.Equal(2, cuadrillas.Count(c => c.Sector == Sector.Centro));
+        Assert.Equal(2, cuadrillas.Count(c => c.Sector == Sector.Sur));
         var existente = Assert.Single(cuadrillas, c => c.UsuarioApp == "cuadrilla_norte");
         Assert.Equal("Cuadrilla test existente", existente.Nombre);
         var centro = Assert.Single(cuadrillas, c => c.UsuarioApp == "cuadrilla_centro");

@@ -28,8 +28,8 @@ namespace ARJE.Api.Migrations
                 table: "UsuariosSistema",
                 keyColumn: "Id",
                 keyValue: 1,
-                columns: new[] { "PasswordHash", "Sector" },
-                values: new object[] { "$2a$11$s4LKODfT4bAOpfNnvX7Xfuf247uVR/Q.unxxwzsW3tFla3Z8KYbM6", null });
+                column: "Sector",
+                value: null);
 
             migrationBuilder.InsertData(
                 table: "UsuariosSistema",
@@ -67,13 +67,6 @@ namespace ARJE.Api.Migrations
             migrationBuilder.DropColumn(
                 name: "Sector",
                 table: "Cuadrillas");
-
-            migrationBuilder.UpdateData(
-                table: "UsuariosSistema",
-                keyColumn: "Id",
-                keyValue: 1,
-                column: "PasswordHash",
-                value: "$2a$11$d1aq3bIi7V5kfsjxV5uZSuezczSzJCaALlXRT2k9oEqd/0QrVBnDa");
         }
     }
 }

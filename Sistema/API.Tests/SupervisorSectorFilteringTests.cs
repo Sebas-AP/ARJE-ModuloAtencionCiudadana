@@ -70,6 +70,11 @@ public class SupervisorSectorFilteringTests : IAsyncLifetime
                 new Reporte { Id = 2, Descripcion = "Fuga Sur", TipoProblema = TipoProblema.Fuga, Estatus = EstatusReporte.Asignado, IdCuadrillaAsignada = 2 },
                 new Reporte { Id = 3, Descripcion = "Nuevo sin asignar", TipoProblema = TipoProblema.Fuga, Estatus = EstatusReporte.Nuevo });
             await db.SaveChangesAsync();
+
+            db.SeguimientosUbicacion.AddRange(
+                new SeguimientoUbicacion { IdReporte = 1, IdCuadrilla = 1, Latitud = 1, Longitud = 1, FechaHora = DateTime.UtcNow },
+                new SeguimientoUbicacion { IdReporte = 2, IdCuadrilla = 2, Latitud = 2, Longitud = 2, FechaHora = DateTime.UtcNow });
+            await db.SaveChangesAsync();
         }
 
         await app.StartAsync();
@@ -134,6 +139,40 @@ public class SupervisorSectorFilteringTests : IAsyncLifetime
         Assert.Equal(3, reportes!.Count);
     }
 
+    [Fact]
+    public async Task Supervisor_solo_ve_la_ultima_ubicacion_de_cuadrillas_de_su_sector()
+    {
+        using var request = Authorized(HttpMethod.Get, "/api/cuadrillas/ubicaciones/ultimas", SupervisorToken(Sector.Norte));
+        using var response = await client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        var ubicaciones = await response.Content.ReadFromJsonAsync<List<UltimaUbicacionDtoShape>>();
+        var unica = Assert.Single(ubicaciones!);
+        Assert.Equal(1, unica.IdCuadrilla);
+
+        var adminToken = jwt.GenerarTokenUsuario(new UsuarioSistema { Id = 1, Usuario = "admin", Rol = RolUsuario.Administrador });
+        using var adminRequest = Authorized(HttpMethod.Get, "/api/cuadrillas/ubicaciones/ultimas", adminToken);
+        using var adminResponse = await client.SendAsync(adminRequest);
+        adminResponse.EnsureSuccessStatusCode();
+        var todas = await adminResponse.Content.ReadFromJsonAsync<List<UltimaUbicacionDtoShape>>();
+        Assert.Equal(2, todas!.Count);
+    }
+
+    [Fact]
+    public async Task Supervisor_puede_ver_el_detalle_del_reporte_de_su_propio_sector()
+    {
+        using var request = Authorized(HttpMethod.Get, "/api/reportes/1", SupervisorToken(Sector.Norte));
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Supervisor_no_puede_ver_el_detalle_del_reporte_de_otro_sector()
+    {
+        using var request = Authorized(HttpMethod.Get, "/api/reportes/2", SupervisorToken(Sector.Norte));
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
     private string SupervisorToken(Sector sector) =>
         jwt.GenerarTokenUsuario(new UsuarioSistema { Id = 50, Usuario = $"sup_{sector}", Rol = RolUsuario.Supervisor, Sector = sector });
 
@@ -146,6 +185,7 @@ public class SupervisorSectorFilteringTests : IAsyncLifetime
 
     private sealed class CuadrillaDtoShape { public int Id { get; set; } public string Nombre { get; set; } = ""; public int? Sector { get; set; } }
     private sealed class ReporteDtoShape { public int Id { get; set; } }
+    private sealed class UltimaUbicacionDtoShape { public int IdCuadrilla { get; set; } }
 
     // Duplicated from ReportAdministrationAuthorizationTests.cs, which declares its own copies
     // as `private sealed class` — not visible from this file, so this test keeps its own.

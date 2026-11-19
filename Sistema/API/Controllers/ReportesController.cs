@@ -228,6 +228,15 @@ public class ReportesController : ControllerBase
             return NotFound();
         }
 
+        if (_fieldOperationPolicy.IsSupervisor(User))
+        {
+            var sector = _fieldOperationPolicy.GetSupervisorSector(User);
+            if (sector == null || reporte.CuadrillaAsignada?.Sector != sector)
+            {
+                return Forbid();
+            }
+        }
+
         var dto = _mapper.Map<ReporteDetalleDTO>(reporte);
         return Ok(dto);
     }

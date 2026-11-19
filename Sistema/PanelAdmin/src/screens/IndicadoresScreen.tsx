@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -10,6 +10,7 @@ import {
   ArcElement,
   PointElement,
   LineElement,
+  Chart,
 } from 'chart.js';
 import { Bar, Doughnut } from 'react-chartjs-2';
 import {
@@ -23,9 +24,13 @@ import {
   Sparkles,
   ArrowUpRight,
   Wrench,
+  FileChartColumn,
 } from 'lucide-react';
-import { ReporteDTO, CuadrillaDTO, EstatusReporte } from '../types';
-import { computeMotivosEnProceso, computeMotivosResolucion } from '../services/indicadoresService';
+import { ReporteDTO, CuadrillaDTO, EstatusReporte, HistorialMotivoEnProcesoDTO, IndicadoresSnapshotDTO } from '../types';
+import { computeMotivosEnProcesoHistorico, computeMotivosResolucion } from '../services/indicadoresService';
+import { reportesService } from '../services/reportesService';
+import { ModalReporteIndicadoresIA } from '../components/ModalReporteIndicadoresIA';
+import { ChartImagenes } from '../utils/indicadoresReportePdf';
 
 // Registrar componentes de Chart.js
 ChartJS.register(
@@ -50,6 +55,20 @@ export const IndicadoresScreen: React.FC<IndicadoresScreenProps> = ({
   cuadrillas,
 }) => {
   const [periodo, setPeriodo] = useState<'mes' | 'semana' | 'dia'>('mes');
+  const [historialMotivoProceso, setHistorialMotivoProceso] = useState<HistorialMotivoEnProcesoDTO[]>([]);
+  const [reporteIAOpen, setReporteIAOpen] = useState(false);
+  const [imagenesReporte, setImagenesReporte] = useState<ChartImagenes | null>(null);
+
+  const refTemporal = useRef<Chart<'bar'> | undefined>(undefined);
+  const refDonut = useRef<Chart<'doughnut'> | undefined>(undefined);
+  const refCategorias = useRef<Chart<'bar'> | undefined>(undefined);
+  const refCuadrillas = useRef<Chart<'bar'> | undefined>(undefined);
+  const refMotivosProceso = useRef<Chart<'bar'> | undefined>(undefined);
+  const refMotivosResolucion = useRef<Chart<'bar'> | undefined>(undefined);
+
+  useEffect(() => {
+    reportesService.getHistorialMotivoProcesoGlobal().then(setHistorialMotivoProceso).catch(() => setHistorialMotivoProceso([]));
+  }, []);
 
   // Datos para gráfica temporal - calcular desde reportes reales
   const temporalData = useMemo(() => {
@@ -216,18 +235,18 @@ export const IndicadoresScreen: React.FC<IndicadoresScreenProps> = ({
 
   // 5. Dataset Horizontal Bar: motivo por el que los reportes en proceso siguen abiertos
   const motivosEnProcesoData = useMemo(() => {
-    const motivos = computeMotivosEnProceso(reportes);
+    const motivos = computeMotivosEnProcesoHistorico(historialMotivoProceso);
     const colors = ['#F36B2E', '#F59A1E', '#253C96', '#0057D9', '#64748B'];
     return {
       labels: motivos.map((m) => m.etiqueta),
       datasets: [{
-        label: 'Reportes en proceso',
+        label: 'Motivos de reportes en proceso (histórico)',
         data: motivos.map((m) => m.total),
         backgroundColor: motivos.map((_, i) => colors[i % colors.length]),
         borderRadius: 6,
       }],
     };
-  }, [reportes]);
+  }, [historialMotivoProceso]);
 
   // 6. Dataset Horizontal Bar: motivo de resolución (histórico)
   const motivosResolucionData = useMemo(() => {
@@ -263,8 +282,65 @@ export const IndicadoresScreen: React.FC<IndicadoresScreenProps> = ({
     return Math.round((resueltosCount / conCuadrilla) * 100);
   }, [reportes, resueltosCount]);
 
+  // Snapshot para el reporte PDF con IA: re-empaqueta los datos ya calculados arriba
+  const snapshotIndicadores: IndicadoresSnapshotDTO = useMemo(() => ({
+    periodo,
+    kpis: {
+      reportesHoy,
+      enProceso: enProcesoCount,
+      pendientes: pendientesCount,
+      completados: resueltosCount,
+      efectividadPorcentaje: efectividad,
+    },
+    reportesPorPeriodo: temporalData.labels.map((etiqueta, i) => ({
+      etiqueta,
+      recibidos: temporalData.recibidos[i],
+      resueltos: temporalData.resueltos[i],
+    })),
+    estadoGeneral: donutData.labels.map((etiqueta, i) => ({ etiqueta, total: donutData.datasets[0].data[i] })),
+    categorias: categoriasData.labels.map((etiqueta, i) => ({ etiqueta, total: categoriasData.datasets[0].data[i] })),
+    cuadrillas: cuadrillasData.labels.map((nombre, i) => ({ nombre, reportesAtendidos: cuadrillasData.datasets[0].data[i] })),
+    motivosProceso: motivosEnProcesoData.labels.map((etiqueta, i) => ({ etiqueta, total: motivosEnProcesoData.datasets[0].data[i] })),
+    motivosResolucion: motivosResolucionData.labels.map((etiqueta, i) => ({ etiqueta, total: motivosResolucionData.datasets[0].data[i] })),
+  }), [periodo, reportesHoy, enProcesoCount, pendientesCount, resueltosCount, efectividad, temporalData, donutData, categoriasData, cuadrillasData, motivosEnProcesoData, motivosResolucionData]);
+
+  const handleGenerarReporte = () => {
+    setImagenesReporte({
+      reportesPeriodo: refTemporal.current?.toBase64Image() ?? '',
+      estadoGeneral: refDonut.current?.toBase64Image() ?? '',
+      categorias: refCategorias.current?.toBase64Image() ?? '',
+      cuadrillas: refCuadrillas.current?.toBase64Image() ?? '',
+      motivosProceso: refMotivosProceso.current?.toBase64Image() ?? '',
+      motivosResolucion: refMotivosResolucion.current?.toBase64Image() ?? '',
+    });
+    setReporteIAOpen(true);
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      {/* Acciones del tablero */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <button
+          onClick={handleGenerarReporte}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '10px 18px',
+            borderRadius: 'var(--radius-sm)',
+            border: 'none',
+            backgroundColor: '#253C96',
+            color: '#FFFFFF',
+            fontWeight: 700,
+            fontSize: '13.5px',
+            cursor: 'pointer',
+          }}
+        >
+          <FileChartColumn size={18} />
+          Generar reporte con IA
+        </button>
+      </div>
+
       {/* 4 KPIs de Alto Nivel (01a, 01b, 01c, 01d) */}
       <div
         style={{
@@ -498,6 +574,7 @@ export const IndicadoresScreen: React.FC<IndicadoresScreenProps> = ({
 
           <div style={{ height: '280px' }}>
             <Bar
+              ref={refTemporal}
               data={temporalChartData}
               options={{
                 responsive: true,
@@ -542,6 +619,7 @@ export const IndicadoresScreen: React.FC<IndicadoresScreenProps> = ({
             }}
           >
             <Doughnut
+              ref={refDonut}
               data={donutData}
               options={{
                 responsive: true,
@@ -592,6 +670,7 @@ export const IndicadoresScreen: React.FC<IndicadoresScreenProps> = ({
 
           <div style={{ height: '300px' }}>
             <Bar
+              ref={refCategorias}
               data={categoriasData}
               options={{
                 indexAxis: 'y',
@@ -640,6 +719,7 @@ export const IndicadoresScreen: React.FC<IndicadoresScreenProps> = ({
 
           <div style={{ height: '300px' }}>
             <Bar
+              ref={refCuadrillas}
               data={cuadrillasData}
               options={{
                 responsive: true,
@@ -680,20 +760,21 @@ export const IndicadoresScreen: React.FC<IndicadoresScreenProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
             <Wrench size={18} color="var(--color-orange)" />
             <h3 style={{ fontSize: '16px', fontWeight: 800, margin: 0 }}>
-              Reportes en proceso por motivo
+              Motivos de reportes en proceso (histórico)
             </h3>
           </div>
           <p style={{ fontSize: '12.5px', color: 'var(--color-text-muted)', margin: '2px 0 16px' }}>
-            Por qué siguen abiertos los reportes en proceso ahora mismo — útil para decidir compras de herramientas o refuerzos de personal
+            Registro histórico de los motivos registrados mientras los reportes estuvieron en proceso — útil para decidir compras de herramientas o refuerzos de personal
           </p>
 
           <div style={{ height: '260px' }}>
             {motivosEnProcesoData.labels.length === 0 ? (
               <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', textAlign: 'center', marginTop: '80px' }}>
-                No hay reportes en proceso con motivo registrado.
+                No hay motivos "en proceso" registrados todavía.
               </p>
             ) : (
               <Bar
+                ref={refMotivosProceso}
                 data={motivosEnProcesoData}
                 options={{
                   indexAxis: 'y',
@@ -729,6 +810,7 @@ export const IndicadoresScreen: React.FC<IndicadoresScreenProps> = ({
               </p>
             ) : (
               <Bar
+                ref={refMotivosResolucion}
                 data={motivosResolucionData}
                 options={{
                   indexAxis: 'y',
@@ -745,6 +827,15 @@ export const IndicadoresScreen: React.FC<IndicadoresScreenProps> = ({
           </div>
         </div>
       </div>
+
+      {imagenesReporte && (
+        <ModalReporteIndicadoresIA
+          isOpen={reporteIAOpen}
+          onClose={() => setReporteIAOpen(false)}
+          snapshot={snapshotIndicadores}
+          imagenes={imagenesReporte}
+        />
+      )}
     </div>
   );
 };

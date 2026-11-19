@@ -185,6 +185,7 @@ export interface OfflineReport {
   stage: 'pending_creation' | 'creation_confirmed' | 'uploading_evidence' | 'completed' | 'failed';
   evidenceStatus: { uri: string; tipo: TipoEvidencia; status: 'pending' | 'uploading' | 'synced' | 'failed'; remoteId?: number; error?: string }[];
   remoteId?: number;
+  uploadToken?: string;
   lastError?: OfflineError;
   retryable: boolean;
 }

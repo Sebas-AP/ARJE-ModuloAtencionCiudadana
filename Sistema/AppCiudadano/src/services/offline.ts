@@ -217,6 +217,7 @@ class OfflineService {
             const created = await reportesService.create(report.data);
             await this.updateReport(report.id, {
               remoteId: created.id,
+              uploadToken: created.uploadToken,
               stage: report.evidenceStatus.some(e => e.status === 'pending') ? 'uploading_evidence' : 'completed',
             });
           }
@@ -234,11 +235,15 @@ class OfflineService {
                 updatedEvidenceStatus[i] = { ...ev, status: 'uploading' };
                 await this.updateReport(report.id, { evidenceStatus: updatedEvidenceStatus });
 
-                // Use the citizen upload endpoint with token
-                // Note: We'd need a valid token - for offline we might need to re-auth or use a long-lived token
-                // For now, we'll use the standard upload which requires auth
-                // This is a limitation - offline evidence upload for citizens needs a token
-                
+                if (!report.uploadToken) throw new Error('No hay token de subida para esta evidencia');
+
+                await reportesService.uploadEvidenciaCiudadano(
+                  report.remoteId,
+                  { uri: ev.uri, name: `evidencia_${Date.now()}.jpg`, type: 'image/jpeg' },
+                  ev.tipo,
+                  report.uploadToken
+                );
+
                 updatedEvidenceStatus[i] = { ...ev, status: 'synced' };
               } catch (error) {
                 allSynced = false;

@@ -91,6 +91,36 @@ namespace ARJE.Api.Migrations
                     b.ToTable("Evidencias");
                 });
 
+            modelBuilder.Entity("ARJE.Api.Entidades.HistorialMotivoEnProceso", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Detalle")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IdReporte")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Motivo")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FechaRegistro");
+
+                    b.HasIndex("IdReporte");
+
+                    b.ToTable("HistorialMotivosEnProceso");
+                });
+
             modelBuilder.Entity("ARJE.Api.Entidades.Reporte", b =>
                 {
                     b.Property<int>("Id")
@@ -303,7 +333,7 @@ namespace ARJE.Api.Migrations
                             Id = 1,
                             Activo = true,
                             Nombre = "Administrador",
-                            PasswordHash = "$2a$11$8IU1A8TL2nx5WuE/IPiRh.C2NCvznqOUxNmj5rL4iNNkbGJWUL3pS",
+                            PasswordHash = "$2a$11$d1aq3bIi7V5kfsjxV5uZSuezczSzJCaALlXRT2k9oEqd/0QrVBnDa",
                             Rol = 1,
                             Usuario = "admin"
                         });
@@ -313,6 +343,17 @@ namespace ARJE.Api.Migrations
                 {
                     b.HasOne("ARJE.Api.Entidades.Reporte", "Reporte")
                         .WithMany("Evidencias")
+                        .HasForeignKey("IdReporte")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reporte");
+                });
+
+            modelBuilder.Entity("ARJE.Api.Entidades.HistorialMotivoEnProceso", b =>
+                {
+                    b.HasOne("ARJE.Api.Entidades.Reporte", "Reporte")
+                        .WithMany("HistorialMotivosEnProceso")
                         .HasForeignKey("IdReporte")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -368,6 +409,8 @@ namespace ARJE.Api.Migrations
             modelBuilder.Entity("ARJE.Api.Entidades.Reporte", b =>
                 {
                     b.Navigation("Evidencias");
+
+                    b.Navigation("HistorialMotivosEnProceso");
 
                     b.Navigation("SeguimientosUbicacion");
                 });

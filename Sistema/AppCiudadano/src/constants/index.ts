@@ -6,7 +6,7 @@ import { TipoProblema, EstatusReporte, TipoEvidencia, NotificationData } from '.
 // de la computadora (ver scripts/start-lan.sh); el emulador Android usa 10.0.2.2.
 const DEFAULT_URL = Platform.OS === 'web'
   ? 'http://localhost:5170/api'
-  : 'http://10.0.2.2:5170/api';
+  : 'http://10.0.2.2:5170/api'; 
 
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL ||

@@ -271,6 +271,26 @@ public class FieldOperationControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task In_process_motivo_changes_accumulate_in_historial_for_audits()
+    {
+        var report = await AddReport(EstatusReporte.EnProceso);
+
+        Assert.IsType<NoContentResult>(await Reports().PutMotivoEnProceso(report.Id,
+            new ActualizarMotivoEnProcesoDTO { Motivo = MotivoEnProceso.PidiendoHerramientasYMateriales }));
+        Assert.IsType<NoContentResult>(await Reports().PutMotivoEnProceso(report.Id,
+            new ActualizarMotivoEnProcesoDTO { Motivo = MotivoEnProceso.LlegandoAlLugar }));
+
+        var historial = await context.HistorialMotivosEnProceso
+            .Where(h => h.IdReporte == report.Id)
+            .OrderBy(h => h.Id)
+            .ToListAsync();
+
+        Assert.Equal(2, historial.Count);
+        Assert.Equal(MotivoEnProceso.PidiendoHerramientasYMateriales, historial[0].Motivo);
+        Assert.Equal(MotivoEnProceso.LlegandoAlLugar, historial[1].Motivo);
+    }
+
+    [Fact]
     public async Task In_process_motivo_otro_requires_detalle()
     {
         var report = await AddReport(EstatusReporte.LevantandoInformacion);

@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
+using ARJE.Api.DTOs.Indicadores;
 using ARJE.Api.Entidades.Enums;
 
 namespace ARJE.Api.Servicios;
@@ -116,6 +118,183 @@ public class ClasificadorNvidiaService : IClasificadorService
             _logger.LogWarning(ex, "Error llamando a API NVIDIA, usando clasificación y priorización de respaldo (fallback)");
             return ClasificacionFallback(descripcion);
         }
+    }
+
+    // IDs, orden y títulos fijos por "Plantilla de Reporte de Indicadores — Atención Ciudadana ARJE" (docs/), secciones 4-9.
+    private static readonly (string Id, string Titulo)[] SeccionesIndicadores = new[]
+    {
+        ("reportesPeriodo", "Reportes por periodo"),
+        ("estadoGeneral", "Estado general de los reportes"),
+        ("categorias", "Reportes por categoría"),
+        ("cuadrillas", "Cuadrillas con más reportes atendidos"),
+        ("motivosProceso", "Motivos de reportes en proceso"),
+        ("motivosResolucion", "Motivos de resolución"),
+    };
+
+    public async Task<ReporteIndicadoresIADTO> GenerarReporteIndicadoresAsync(IndicadoresSnapshotRequestDTO snapshot)
+    {
+        if (string.IsNullOrWhiteSpace(_apiKey))
+        {
+            return GenerarReporteFallback(snapshot);
+        }
+        try
+        {
+            var request = new
+            {
+                model = _modelo,
+                messages = new[]
+                {
+                    new { role = "system", content = "Eres un analista experto en operación de servicios de agua potable para ARJE (Atención Ciudadana). Recibirás datos ya calculados de un tablero de indicadores municipal y debes redactar, en español claro y profesional, el contenido de un reporte que sigue la \"Plantilla de Reporte de Indicadores — Atención Ciudadana ARJE\": resumen ejecutivo, explicación por sección y recomendaciones con acción, dato de respaldo y responsable. Responde EXCLUSIVAMENTE con un objeto JSON válido, sin texto antes ni después." },
+                    new { role = "user", content = ConstruirPromptReporte(snapshot) }
+                },
+                temperature = 0.3,
+                max_tokens = 1200,
+                top_p = 0.9
+            };
+
+            var response = await _httpClient.PostAsJsonAsync("chat/completions", request);
+            response.EnsureSuccessStatusCode();
+
+            var json = await response.Content.ReadAsStringAsync();
+            var result = JsonSerializer.Deserialize<NvidiaResponse>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var content = result?.Choices?[0]?.Message?.Content?.Trim() ?? "";
+
+            return ParsearReporte(content, snapshot);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error llamando a API NVIDIA para reporte de indicadores, usando reporte de respaldo (fallback)");
+            return GenerarReporteFallback(snapshot);
+        }
+    }
+
+    private string ConstruirPromptReporte(IndicadoresSnapshotRequestDTO snapshot)
+    {
+        var datosJson = JsonSerializer.Serialize(snapshot);
+        return $@"A continuación los datos del tablero de indicadores (periodo activo: ""{snapshot.Periodo}""):
+
+{datosJson}
+
+Redacta el reporte con base ÚNICAMENTE en estos datos (no inventes cifras), siguiendo la plantilla oficial de reportes de indicadores de ARJE. Responde ÚNICAMENTE un objeto JSON con esta estructura exacta:
+{{
+  ""resumenEjecutivo"": ""3 a 4 oraciones, en este orden: (1) efectividad del periodo, (2) completados frente a pendientes, (3) total recibido en el periodo y la categoría más recurrente, (4) acción prioritaria"",
+  ""secciones"": [
+    {{ ""id"": ""reportesPeriodo"", ""titulo"": ""Reportes por periodo"", ""explicacion"": ""..."" }},
+    {{ ""id"": ""estadoGeneral"", ""titulo"": ""Estado general de los reportes"", ""explicacion"": ""..."" }},
+    {{ ""id"": ""categorias"", ""titulo"": ""Reportes por categoría"", ""explicacion"": ""..."" }},
+    {{ ""id"": ""cuadrillas"", ""titulo"": ""Cuadrillas con más reportes atendidos"", ""explicacion"": ""..."" }},
+    {{ ""id"": ""motivosProceso"", ""titulo"": ""Motivos de reportes en proceso"", ""explicacion"": ""..."" }},
+    {{ ""id"": ""motivosResolucion"", ""titulo"": ""Motivos de resolución"", ""explicacion"": ""..."" }}
+  ],
+  ""recomendaciones"": [""Acción concreta — respaldo: dato que la justifica · responsable: área sugerida"", ""... máximo 5, ordenadas por prioridad""]
+}}
+Incluye SIEMPRE las 6 secciones en ese orden y con esos ""id"" exactos, incluso si algún arreglo de datos viene vacío (en ese caso indícalo en la explicación). Cada recomendación debe seguir el formato ""Acción — respaldo: dato · responsable: área"".";
+    }
+
+    private ReporteIndicadoresIADTO ParsearReporte(string content, IndicadoresSnapshotRequestDTO snapshot)
+    {
+        try
+        {
+            var jsonStart = content.IndexOf('{');
+            var jsonEnd = content.LastIndexOf('}');
+            if (jsonStart >= 0 && jsonEnd > jsonStart)
+            {
+                var json = content.Substring(jsonStart, jsonEnd - jsonStart + 1);
+                var parsed = JsonSerializer.Deserialize<ReporteJson>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                if (parsed != null && !string.IsNullOrWhiteSpace(parsed.ResumenEjecutivo))
+                {
+                    var fallback = GenerarReporteFallback(snapshot);
+                    var seccionesPorId = (parsed.Secciones ?? new()).Where(s => !string.IsNullOrWhiteSpace(s.Id))
+                        .ToDictionary(s => s.Id!, s => s, StringComparer.OrdinalIgnoreCase);
+
+                    var secciones = SeccionesIndicadores.Select(s =>
+                    {
+                        if (seccionesPorId.TryGetValue(s.Id, out var encontrada) && !string.IsNullOrWhiteSpace(encontrada.Explicacion))
+                        {
+                            return new SeccionExplicacionDTO { Id = s.Id, Titulo = s.Titulo, Explicacion = encontrada.Explicacion!.Trim() };
+                        }
+                        return fallback.Secciones.First(f => f.Id == s.Id);
+                    }).ToList();
+
+                    return new ReporteIndicadoresIADTO
+                    {
+                        ResumenEjecutivo = parsed.ResumenEjecutivo.Trim(),
+                        Secciones = secciones,
+                        Recomendaciones = parsed.Recomendaciones is { Count: > 0 } ? parsed.Recomendaciones : fallback.Recomendaciones,
+                        GeneradoConIA = true,
+                        FechaGeneracion = DateTime.UtcNow,
+                    };
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo deserializar respuesta de IA para reporte de indicadores: {Content}", content);
+        }
+
+        return GenerarReporteFallback(snapshot);
+    }
+
+    private ReporteIndicadoresIADTO GenerarReporteFallback(IndicadoresSnapshotRequestDTO snapshot)
+    {
+        var k = snapshot.Kpis;
+        var total = k.ReportesHoy + k.EnProceso + k.Pendientes + k.Completados;
+
+        string TopEtiqueta(List<EtiquetaTotalDTO> lista, string vacio) =>
+            lista.Count == 0 ? vacio : lista.OrderByDescending(e => e.Total).First().Etiqueta;
+
+        var explicaciones = new Dictionary<string, string>
+        {
+            ["reportesPeriodo"] = snapshot.ReportesPorPeriodo.Count < 2
+                ? "No hay datos suficientes todavía para comparar la evolución en este periodo."
+                : snapshot.ReportesPorPeriodo.Last().Recibidos >= snapshot.ReportesPorPeriodo.First().Recibidos
+                    ? $"Los reportes recibidos aumentaron de {snapshot.ReportesPorPeriodo.First().Recibidos} a {snapshot.ReportesPorPeriodo.Last().Recibidos} a lo largo del periodo analizado."
+                    : $"Los reportes recibidos disminuyeron de {snapshot.ReportesPorPeriodo.First().Recibidos} a {snapshot.ReportesPorPeriodo.Last().Recibidos} a lo largo del periodo analizado.",
+            ["estadoGeneral"] = snapshot.EstadoGeneral.Count == 0
+                ? "No hay datos suficientes todavía."
+                : $"La mayoría de los reportes se encuentra en estado '{TopEtiqueta(snapshot.EstadoGeneral, "")}' con {snapshot.EstadoGeneral.OrderByDescending(e => e.Total).First().Total} casos.",
+            ["categorias"] = snapshot.Categorias.Count == 0
+                ? "No hay datos suficientes todavía."
+                : $"La categoría de incidencia más frecuente es '{TopEtiqueta(snapshot.Categorias, "")}'.",
+            ["cuadrillas"] = snapshot.Cuadrillas.Count == 0
+                ? "No hay cuadrillas con reportes resueltos en este periodo."
+                : $"La cuadrilla con mejor desempeño es '{snapshot.Cuadrillas.OrderByDescending(c => c.ReportesAtendidos).First().Nombre}'.",
+            ["motivosProceso"] = snapshot.MotivosProceso.Count == 0
+                ? "No hay datos históricos registrados todavía."
+                : $"El motivo más común por el que los reportes permanecen en proceso es '{TopEtiqueta(snapshot.MotivosProceso, "")}'.",
+            ["motivosResolucion"] = snapshot.MotivosResolucion.Count == 0
+                ? "No hay datos históricos registrados todavía."
+                : $"El motivo de resolución más común es '{TopEtiqueta(snapshot.MotivosResolucion, "")}'.",
+        };
+
+        var categoriaTop = TopEtiqueta(snapshot.Categorias, "sin categoría registrada");
+        var cuadrillaTop = snapshot.Cuadrillas.Count == 0 ? null : snapshot.Cuadrillas.OrderByDescending(c => c.ReportesAtendidos).First();
+        var motivoProcesoTop = TopEtiqueta(snapshot.MotivosProceso, "sin motivo registrado");
+
+        // Orden fijado por la plantilla (sección 3): efectividad, completados vs pendientes, total+categoría, acción prioritaria.
+        var resumen = $"La efectividad de atención ciudadana en el periodo es de {k.EfectividadPorcentaje}%, con {k.Completados} reportes completados frente a {k.Pendientes} pendientes. " +
+            $"Se recibieron {total} reportes en el periodo, siendo '{categoriaTop}' la categoría más recurrente. " +
+            (k.Pendientes > 0
+                ? $"Se recomienda priorizar la atención de los {k.Pendientes} reportes pendientes."
+                : "No hay reportes pendientes que requieran atención inmediata.");
+
+        return new ReporteIndicadoresIADTO
+        {
+            ResumenEjecutivo = resumen,
+            Secciones = SeccionesIndicadores.Select(s => new SeccionExplicacionDTO { Id = s.Id, Titulo = s.Titulo, Explicacion = explicaciones[s.Id] }).ToList(),
+            Recomendaciones = new List<string>
+            {
+                $"Dar seguimiento prioritario a los reportes pendientes — respaldo: {k.Pendientes} pendientes · responsable: Atención Ciudadana",
+                $"Revisar los reportes detenidos por '{motivoProcesoTop}' — respaldo: motivo más común en proceso · responsable: Supervisión de cuadrillas",
+                $"Priorizar la atención de la categoría '{categoriaTop}' — respaldo: categoría más recurrente del periodo · responsable: Operación",
+            }.Concat(cuadrillaTop is null ? Enumerable.Empty<string>() : new[]
+            {
+                $"Reforzar a la cuadrilla '{cuadrillaTop.Nombre}' con recursos o capacitación para replicar su desempeño — respaldo: {cuadrillaTop.ReportesAtendidos} reportes atendidos · responsable: Coordinación de cuadrillas",
+            }).ToList(),
+            GeneradoConIA = false,
+            FechaGeneracion = DateTime.UtcNow,
+        };
     }
 
     private string ConstruirPrompt(string descripcion)
@@ -435,5 +614,19 @@ Responde ÚNICAMENTE un objeto JSON válido con la siguiente estructura:
         public double ScorePrioridad { get; set; }
         public string? JustificacionPrioridad { get; set; }
         public bool RequiereAtencionInmediata { get; set; }
+    }
+
+    private class ReporteJson
+    {
+        public string? ResumenEjecutivo { get; set; }
+        public List<SeccionJson>? Secciones { get; set; }
+        public List<string>? Recomendaciones { get; set; }
+    }
+
+    private class SeccionJson
+    {
+        public string? Id { get; set; }
+        public string? Titulo { get; set; }
+        public string? Explicacion { get; set; }
     }
 }

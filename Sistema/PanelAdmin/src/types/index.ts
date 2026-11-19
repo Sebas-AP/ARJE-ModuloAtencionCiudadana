@@ -172,6 +172,13 @@ export interface ReporteDetalleDTO extends ReporteDTO {
   fechaResolucion?: string;
 }
 
+export interface HistorialMotivoEnProcesoDTO {
+  id: number;
+  motivo: number;
+  detalle?: string | null;
+  fechaRegistro: string;
+}
+
 export interface ReporteCreacionDTO {
   tipoProblema: TipoProblema;
   categoria?: string;
@@ -258,4 +265,35 @@ export interface MotivoCountDTO {
   etiqueta: string;
   total: number;
   porcentaje: number;
+}
+
+export interface IndicadoresSnapshotDTO {
+  periodo: 'mes' | 'semana' | 'dia';
+  kpis: {
+    reportesHoy: number;
+    enProceso: number;
+    pendientes: number;
+    completados: number;
+    efectividadPorcentaje: number;
+  };
+  reportesPorPeriodo: { etiqueta: string; recibidos: number; resueltos: number }[];
+  estadoGeneral: { etiqueta: string; total: number }[];
+  categorias: { etiqueta: string; total: number }[];
+  cuadrillas: { nombre: string; reportesAtendidos: number }[];
+  motivosProceso: { etiqueta: string; total: number }[];
+  motivosResolucion: { etiqueta: string; total: number }[];
+}
+
+export interface SeccionExplicacionDTO {
+  id: string;
+  titulo: string;
+  explicacion: string;
+}
+
+export interface ReporteIndicadoresIADTO {
+  resumenEjecutivo: string;
+  secciones: SeccionExplicacionDTO[];
+  recomendaciones: string[];
+  generadoConIA: boolean;
+  fechaGeneracion: string;
 }

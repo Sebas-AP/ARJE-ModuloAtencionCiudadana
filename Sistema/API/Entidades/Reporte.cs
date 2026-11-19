@@ -84,4 +84,5 @@ public class Reporte : IId
 
     public List<Evidencia> Evidencias { get; set; } = new();
     public List<SeguimientoUbicacion> SeguimientosUbicacion { get; set; } = new();
+    public List<HistorialMotivoEnProceso> HistorialMotivosEnProceso { get; set; } = new();
 }

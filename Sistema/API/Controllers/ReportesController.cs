@@ -535,10 +535,45 @@ public class ReportesController : ControllerBase
 
         reporte.MotivoEnProceso = dto.Motivo;
         reporte.MotivoEnProcesoDetalle = dto.Motivo == MotivoEnProceso.Otro ? dto.Detalle!.Trim() : null;
+        _context.HistorialMotivosEnProceso.Add(new HistorialMotivoEnProceso
+        {
+            IdReporte = id,
+            Motivo = reporte.MotivoEnProceso.Value,
+            Detalle = reporte.MotivoEnProcesoDetalle
+        });
         await _context.SaveChangesAsync();
         await _outputCacheStore.EvictByTagAsync("reportes", default);
 
         return NoContent();
+    }
+
+    [HttpGet("motivo-proceso/historial")]
+    [Authorize(Roles = "Administrador")]
+    public async Task<ActionResult<List<HistorialMotivoEnProcesoDTO>>> GetHistorialMotivoEnProcesoGlobal()
+    {
+        var historial = await _context.HistorialMotivosEnProceso
+            .OrderBy(h => h.FechaRegistro)
+            .ToListAsync();
+
+        return Ok(_mapper.Map<List<HistorialMotivoEnProcesoDTO>>(historial));
+    }
+
+    [HttpGet("{id:int}/motivo-proceso/historial")]
+    [Authorize(Roles = "Administrador")]
+    public async Task<ActionResult<List<HistorialMotivoEnProcesoDTO>>> GetHistorialMotivoEnProceso(int id)
+    {
+        var existe = await _context.Reportes.AnyAsync(r => r.Id == id);
+        if (!existe)
+        {
+            return NotFound();
+        }
+
+        var historial = await _context.HistorialMotivosEnProceso
+            .Where(h => h.IdReporte == id)
+            .OrderBy(h => h.FechaRegistro)
+            .ToListAsync();
+
+        return Ok(_mapper.Map<List<HistorialMotivoEnProcesoDTO>>(historial));
     }
 
     [HttpPut("{id:int}/comentarios-resolucion")]

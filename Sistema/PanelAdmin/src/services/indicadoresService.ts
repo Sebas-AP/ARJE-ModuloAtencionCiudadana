@@ -9,7 +9,11 @@ import {
   PrioridadReporte,
   TipoProblema,
   CuadrillaDTO,
+  HistorialMotivoEnProcesoDTO,
+  IndicadoresSnapshotDTO,
+  ReporteIndicadoresIADTO,
 } from '../types';
+import { apiClient } from './api';
 import { reportesService } from './reportesService';
 import { cuadrillasService } from './cuadrillasService';
 
@@ -132,7 +136,7 @@ function computeCuadrillasRendimiento(reportes: ReporteDTO[], cuadrillas: Cuadri
   });
 }
 
-const MOTIVO_EN_PROCESO_LABELS: Record<number, string> = {
+export const MOTIVO_EN_PROCESO_LABELS: Record<number, string> = {
   1: 'Llegando al lugar',
   2: 'Levantando información',
   3: 'Pidiendo herramientas y materiales',
@@ -168,11 +172,24 @@ function countByMotivo(reportes: ReporteDTO[], field: 'motivoEnProceso' | 'motiv
     .sort((a, b) => b.total - a.total);
 }
 
-// Motivo por el que los reportes ACTUALMENTE en proceso siguen abiertos — p. ej.
-// detectar que muchos están "Pidiendo herramientas y materiales" para decidir comprar más.
-export function computeMotivosEnProceso(reportes: ReporteDTO[]): MotivoCountDTO[] {
-  const enProceso = reportes.filter((r) => r.estatus === EstatusReporte.EnProceso);
-  return countByMotivo(enProceso, 'motivoEnProceso', MOTIVO_EN_PROCESO_LABELS);
+// Distribución histórica de todos los motivos "en proceso" registrados, sin importar el
+// estatus actual del reporte — sirve como registro permanente para decisiones (no desaparece
+// cuando el reporte avanza o se cierra).
+export function computeMotivosEnProcesoHistorico(historial: HistorialMotivoEnProcesoDTO[]): MotivoCountDTO[] {
+  const conteos = new Map<number, number>();
+  historial.forEach((h) => {
+    conteos.set(h.motivo, (conteos.get(h.motivo) ?? 0) + 1);
+  });
+
+  const total = historial.length || 1;
+  return Array.from(conteos.entries())
+    .map(([motivo, cantidad]) => ({
+      motivo,
+      etiqueta: MOTIVO_EN_PROCESO_LABELS[motivo] ?? `Motivo ${motivo}`,
+      total: cantidad,
+      porcentaje: Math.round((cantidad / total) * 100),
+    }))
+    .sort((a, b) => b.total - a.total);
 }
 
 // Distribución histórica de por qué se resolvieron los reportes ya completados/cerrados.
@@ -221,11 +238,12 @@ export const indicadoresService = {
   },
 
   /**
-   * Motivos por los que los reportes en proceso ahora mismo siguen sin completarse
+   * Distribución histórica de los motivos "en proceso" registrados (registro permanente
+   * para auditorías/decisiones, no desaparece cuando el reporte avanza o se cierra)
    */
   async getMotivosEnProceso(): Promise<MotivoCountDTO[]> {
-    const { data: reportes } = await reportesService.getAll({ registrosPorPagina: 1000 });
-    return computeMotivosEnProceso(reportes);
+    const historial = await reportesService.getHistorialMotivoProcesoGlobal();
+    return computeMotivosEnProcesoHistorico(historial);
   },
 
   /**
@@ -234,5 +252,16 @@ export const indicadoresService = {
   async getMotivosResolucion(): Promise<MotivoCountDTO[]> {
     const { data: reportes } = await reportesService.getAll({ registrosPorPagina: 1000 });
     return computeMotivosResolucion(reportes);
+  },
+
+  /**
+   * Genera, vía el agente de IA (NVIDIA) del backend, el resumen ejecutivo, las explicaciones
+   * por gráfica y las recomendaciones para el reporte PDF de indicadores.
+   */
+  async generarReporteIA(snapshot: IndicadoresSnapshotDTO): Promise<ReporteIndicadoresIADTO> {
+    return await apiClient<ReporteIndicadoresIADTO>('/indicadores/reporte-ia', {
+      method: 'POST',
+      body: JSON.stringify(snapshot),
+    });
   },
 };

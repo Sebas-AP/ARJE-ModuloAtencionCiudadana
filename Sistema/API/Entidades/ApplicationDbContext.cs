@@ -13,6 +13,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Cuadrilla> Cuadrillas { get; set; } = null!;
     public DbSet<SeguimientoUbicacion> SeguimientosUbicacion { get; set; } = null!;
     public DbSet<UsuarioSistema> UsuariosSistema { get; set; } = null!;
+    public DbSet<HistorialMotivoEnProceso> HistorialMotivosEnProceso { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -81,6 +82,17 @@ public class ApplicationDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => e.Usuario).IsUnique();
             entity.HasIndex(e => e.Rol);
+        });
+
+        modelBuilder.Entity<HistorialMotivoEnProceso>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Reporte)
+                  .WithMany(r => r.HistorialMotivosEnProceso)
+                  .HasForeignKey(e => e.IdReporte)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => e.IdReporte);
+            entity.HasIndex(e => e.FechaRegistro);
         });
 
         SeedData(modelBuilder);

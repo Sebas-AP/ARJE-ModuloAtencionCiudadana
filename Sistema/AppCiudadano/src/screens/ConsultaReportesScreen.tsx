@@ -113,18 +113,12 @@ export const ConsultaReportesScreen = () => {
     }
   };
 
-  const getTiempoEstimado = (estatus: EstatusReporte) => {
-    switch (estatus) {
-      case EstatusReporte.EnProceso:
-        return '2 - 4 horas';
-      case EstatusReporte.Asignado:
-        return '4 - 8 horas';
-      case EstatusReporte.Completado:
-      case EstatusReporte.Cerrado:
-        return 'Completado';
-      default:
-        return 'Por definir';
-    }
+  const getTiempoEstimado = (item: ReportePublicoDTO) => {
+    if (item.estatus === EstatusReporte.Completado || item.estatus === EstatusReporte.Cerrado) return 'Completado';
+    if (item.tiempoEstimado == null) return 'Por definir';
+    if (item.tiempoEstimado < 60) return `${item.tiempoEstimado} min`;
+    const horas = item.tiempoEstimado / 60;
+    return `${Number.isInteger(horas) ? horas : horas.toFixed(1)} h`;
   };
 
   const formatFecha = (isoString?: string) => {
@@ -143,7 +137,7 @@ export const ConsultaReportesScreen = () => {
 
   const renderReportCard = (item: ReportePublicoDTO) => {
     const badge = getStatusBadge(item.estatus);
-    const tiempo = getTiempoEstimado(item.estatus);
+    const tiempo = getTiempoEstimado(item);
     const folioStr = item.folio;
 
     const tituloProblema =

@@ -24,6 +24,7 @@ import {
 } from '../constants';
 import { useLocation } from '../hooks/useLocation';
 import { useOfflineQueue } from '../hooks/useOfflineQueue';
+import { useProfile } from '../hooks/useProfile';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { reportesService } from '../services/reportes';
 import { Coordenadas, TipoEvidencia } from '../types';
@@ -55,6 +56,7 @@ export const CrearReporteScreen = () => {
     isLoading: isLocating,
   } = useLocation();
   const { addToQueue } = useOfflineQueue();
+  const { profile, updateField: updateProfileField } = useProfile();
 
   // Paso actual (1 o 2)
   const [paso, setPaso] = useState<1 | 2>(1);
@@ -64,6 +66,14 @@ export const CrearReporteScreen = () => {
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');
   const [paso1Error, setPaso1Error] = useState<string | null>(null);
+
+  // Precargar los datos de contacto guardados en el Perfil
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sincroniza desde el perfil cargado de forma asíncrona
+    if (profile.numeroContrato) setNumeroContrato(profile.numeroContrato);
+    if (profile.nombreCiudadano) setNombre(profile.nombreCiudadano);
+    if (profile.telefonoCiudadano) setTelefono(profile.telefonoCiudadano);
+  }, [profile]);
 
   // Datos del Paso 2
   const [problemaSeleccionado, setProblemaSeleccionado] = useState<string | null>(null);
@@ -134,6 +144,9 @@ export const CrearReporteScreen = () => {
     const error = validarPaso1();
     setPaso1Error(error);
     if (error) return;
+    updateProfileField('numeroContrato', numeroContrato.trim());
+    updateProfileField('nombreCiudadano', nombre.trim());
+    updateProfileField('telefonoCiudadano', telefono.replace(/\D/g, ''));
     setPaso(2);
   };
 

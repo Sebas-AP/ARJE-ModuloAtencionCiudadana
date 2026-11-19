@@ -47,10 +47,11 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddArjeJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorization();
 
-// HTTP Client para NVIDIA API (timeout ágil de 10s para fallback inmediato en caso de red lenta)
+// HTTP Client para NVIDIA API (45s: cubre tanto clasificación rápida como generación
+// de reportes extendidos; cualquier timeout cae al heurístico de respaldo)
 builder.Services.AddHttpClient<IClasificadorService, ClasificadorNvidiaService>(client =>
 {
-    client.Timeout = TimeSpan.FromSeconds(20);
+    client.Timeout = TimeSpan.FromSeconds(45);
 });
 
 builder.Services.AddEndpointsApiExplorer();

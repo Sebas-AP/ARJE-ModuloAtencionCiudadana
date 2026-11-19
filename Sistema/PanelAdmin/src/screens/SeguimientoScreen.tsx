@@ -22,6 +22,7 @@ import { MapView, type MapFocusTarget } from '../components/MapView';
 import { useUbicacionesCuadrillas } from '../hooks/useUbicacionesCuadrillas';
 import { toCrewMapPositions } from '../services/ubicacionesModel';
 import { reportesService } from '../services/reportesService';
+import { HistorialMotivoProceso } from '../components/HistorialMotivoProceso';
 
 interface SeguimientoScreenProps {
   reporte: ReporteDTO;
@@ -135,20 +136,41 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
 
   // Confirmar atención del reporte con tiempo estimado (Figma Comentario #11)
   const handleConfirmarAtencion = async () => {
+    if (!currentReporte) return;
+    const minutos = parseInt(tiempoEstimadoMinutos, 10) || 45;
+    const crewObj = cuadrillas.find((c) => c.nombre === selectedCuadrilla);
+    if (!crewObj) {
+      alert('Selecciona una cuadrilla para asignar.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      const minutos = parseInt(tiempoEstimadoMinutos, 10) || 45;
-      const crewObj = cuadrillas.find((c) => c.nombre === selectedCuadrilla);
+      await reportesService.asignarCuadrilla(currentReporte.id, {
+        idCuadrilla: crewObj.id,
+        tiempoEstimado: minutos,
+      });
+
+      setCurrentReporte((prev) => prev ? {
+        ...prev,
+        estatus: EstatusReporte.Asignado,
+        idCuadrillaAsignada: crewObj.id,
+        cuadrillaAsignadaNombre: crewObj.nombre,
+        tiempoEstimado: minutos,
+      } : null);
 
       if (onActualizarReporte) {
         await onActualizarReporte({
-          estatus: EstatusReporte.EnProceso,
-          idCuadrillaAsignada: crewObj?.id,
-          cuadrillaAsignadaNombre: selectedCuadrilla || currentReporte?.cuadrillaAsignadaNombre,
+          estatus: EstatusReporte.Asignado,
+          idCuadrillaAsignada: crewObj.id,
+          cuadrillaAsignadaNombre: crewObj.nombre,
           tiempoEstimado: minutos,
         });
       }
       setShowTiempoEstimadoBox(false);
+    } catch (err) {
+      console.error('Error al asignar cuadrilla:', err);
+      alert('No se pudo asignar la cuadrilla. Intenta de nuevo.');
     } finally {
       setIsSubmitting(false);
     }
@@ -372,6 +394,8 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
             </div>
             "{currentReporte?.descripcion || 'Fuga de agua en la vía pública con derrame continuo sobre banqueta.'}"
           </div>
+
+          {currentReporte?.id && <HistorialMotivoProceso reporteId={currentReporte.id} />}
 
           {/* Mapa de Ubicación con Botón para Marcar Ubicación (Figma Comentario #11) */}
           <div>

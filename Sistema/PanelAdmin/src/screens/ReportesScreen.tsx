@@ -56,10 +56,17 @@ export const ReportesScreen: React.FC<ReportesScreenProps> = ({
 
       let matchEstado = true;
       if (filterEstado !== 'todos') {
-        const s = String(r.estatus).toLowerCase();
-        if (filterEstado === 'pendiente') matchEstado = s.includes('nuevo') || s.includes('pendiente') || !r.cuadrillaAsignadaNombre;
-        else if (filterEstado === 'en proceso') matchEstado = s.includes('proceso') || s.includes('asignado');
-        else if (filterEstado === 'resuelto') matchEstado = s.includes('resuelto') || s.includes('completado');
+        if (filterEstado === 'pendiente') matchEstado = r.estatus === EstatusReporte.Nuevo;
+        else if (filterEstado === 'en proceso')
+          matchEstado =
+            r.estatus === EstatusReporte.Asignado ||
+            r.estatus === EstatusReporte.LevantandoInformacion ||
+            r.estatus === EstatusReporte.EnProceso;
+        else if (filterEstado === 'resuelto')
+          matchEstado =
+            r.estatus === EstatusReporte.Completado ||
+            r.estatus === EstatusReporte.EnSupervision ||
+            r.estatus === EstatusReporte.Cerrado;
       }
 
       const matchCat =
@@ -473,13 +480,7 @@ export const ReportesScreen: React.FC<ReportesScreenProps> = ({
                   rep.estatus === EstatusReporte.Cerrado ||
                   String(rep.estatus).toLowerCase().includes('resuelto');
 
-                const handleRowClick = () => {
-                  if (isResuelto) {
-                    onOpenSupervisionModal(rep);
-                  } else {
-                    onSelectReporte(rep.id);
-                  }
-                };
+                const handleRowClick = () => onSelectReporte(rep.id);
 
                 return (
                   <tr

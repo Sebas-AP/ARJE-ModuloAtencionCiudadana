@@ -1,3 +1,4 @@
+using ARJE.Api.DTOs.Indicadores;
 using ARJE.Api.Entidades.Enums;
 
 namespace ARJE.Api.Servicios;
@@ -5,6 +6,7 @@ namespace ARJE.Api.Servicios;
 public interface IClasificadorService
 {
     Task<ClasificacionResult> ClasificarReporteAsync(string descripcion);
+    Task<ReporteIndicadoresIADTO> GenerarReporteIndicadoresAsync(IndicadoresSnapshotRequestDTO snapshot);
 }
 
 public class ClasificacionResult

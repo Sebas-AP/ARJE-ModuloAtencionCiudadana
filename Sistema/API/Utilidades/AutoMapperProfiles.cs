@@ -71,6 +71,9 @@ public class AutoMapperProfiles : Profile
             .ForMember(d => d.Reporte, o => o.Ignore())
             .ForMember(d => d.Cuadrilla, o => o.Ignore());
 
+        CreateMap<HistorialMotivoEnProceso, HistorialMotivoEnProcesoDTO>()
+            .AfterMap((_, destino) => destino.FechaRegistro = FechaHoraUtc.Normalizar(destino.FechaRegistro));
+
         CreateMap<UsuarioSistema, UsuarioDTO>()
             .ForMember(d => d.Rol, o => o.MapFrom(s => s.Rol.ToString()));
     }

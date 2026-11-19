@@ -10,6 +10,7 @@ import {
   EstatusReporte,
   TipoProblema,
   LandingPageDTO,
+  HistorialMotivoEnProcesoDTO,
 } from '../types';
 import { INITIAL_REPORTES } from './mockData';
 import { loadRemoteReportes } from './remoteReportesLoad';
@@ -124,6 +125,22 @@ export const reportesService = {
     }
 
     return await apiClient<ReporteDetalleDTO>(`/reportes/${id}`);
+  },
+
+  /**
+   * Historial de motivos por los que un reporte estuvo en proceso, para auditorías
+   */
+  async getHistorialMotivoProceso(id: number): Promise<HistorialMotivoEnProcesoDTO[]> {
+    if (USE_MOCK_DATA) return [];
+    return await apiClient<HistorialMotivoEnProcesoDTO[]>(`/reportes/${id}/motivo-proceso/historial`);
+  },
+
+  /**
+   * Historial completo de motivos "en proceso" de todos los reportes, para indicadores
+   */
+  async getHistorialMotivoProcesoGlobal(): Promise<HistorialMotivoEnProcesoDTO[]> {
+    if (USE_MOCK_DATA) return [];
+    return await apiClient<HistorialMotivoEnProcesoDTO[]>(`/reportes/motivo-proceso/historial`);
   },
 
   /**

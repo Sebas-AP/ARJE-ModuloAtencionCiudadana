@@ -57,8 +57,23 @@ export const MapaScreen: React.FC<MapaScreenProps> = ({
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | undefined>();
   const focusRequestId = useRef(0);
   const reportsAbort = useRef<AbortController | null>(null);
+  const initialCrewFocusDone = useRef(false);
   const { posiciones, estado: ubicacionesEstado, error: ubicacionesError } = useUbicacionesCuadrillas(true);
   const crewPositions = useMemo(() => toCrewMapPositions(posiciones), [posiciones]);
+
+  // Al iniciar, centrar el mapa en la primera ubicación real que reporte un dispositivo de cuadrilla.
+  useEffect(() => {
+    if (initialCrewFocusDone.current) return;
+    const primeraUbicacion = crewPositions.find((crew) => isValidCoordinatePair(crew.lat, crew.lng));
+    if (!primeraUbicacion) return;
+    initialCrewFocusDone.current = true;
+    focusRequestId.current += 1;
+    setFocusTarget({
+      latitud: primeraUbicacion.lat,
+      longitud: primeraUbicacion.lng,
+      requestId: focusRequestId.current,
+    });
+  }, [crewPositions]);
 
   const loadAllReportes = useCallback(async () => {
     reportsAbort.current?.abort();

@@ -9,7 +9,6 @@ interface DashboardScreenProps {
   metrics: DashboardMetricsDTO;
   onSelectReporte: (reporteId: number) => void;
   onOpenAsignarModal: (reporte: ReporteDTO) => void;
-  onOpenSupervisionModal?: (reporte: ReporteDTO) => void;
   onNavigateToReportes: () => void;
   onNavigateToCuadrillas: () => void;
 }
@@ -20,7 +19,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   metrics,
   onSelectReporte,
   onOpenAsignarModal,
-  onOpenSupervisionModal,
   onNavigateToReportes,
 }) => {
   // Tomar los reportes principales para la tabla de inicio (Figma muestra los primeros 5)
@@ -52,21 +50,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     return `hace ${Math.floor(diffHours / 24)}d`;
   };
 
-  // Manejador de clic según comentarios de Figma (#3 y #4):
-  // - Reporte completado: despliega modal de programación de visita de supervisión
-  // - Reporte pendiente: manda a la pantalla con información detallada y asignación
-  const handleReportClick = (rep: ReporteDTO) => {
-    const isCompleted =
-      rep.estatus === EstatusReporte.Completado ||
-      rep.estatus === EstatusReporte.Cerrado ||
-      String(rep.estatus).toLowerCase().includes('resuelto');
-
-    if (isCompleted && onOpenSupervisionModal) {
-      onOpenSupervisionModal(rep);
-    } else {
-      onSelectReporte(rep.id);
-    }
-  };
+  const handleReportClick = (rep: ReporteDTO) => onSelectReporte(rep.id);
 
   return (
     <div

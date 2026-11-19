@@ -24,6 +24,9 @@ interface SidebarProps {
   onLogout: () => void;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  isMobile?: boolean;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -33,7 +36,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onLogout,
   isCollapsed = false,
   onToggleCollapse,
+  isMobile = false,
+  isMobileOpen = false,
+  onCloseMobile,
 }) => {
+  // En móvil el drawer siempre se muestra expandido; el colapso es un concepto solo de escritorio
+  const collapsed = isMobile ? false : isCollapsed;
   // Módulos del sistema — Panel de Administración ARJE
   const menuItems = [
     {
@@ -66,18 +74,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       style={{
-        width: isCollapsed ? '76px' : '230px',
+        width: collapsed ? '76px' : '230px',
         background: 'var(--gradient-royal, linear-gradient(180deg, #253C96 0%, #16245C 100%))',
         color: '#FFFFFF',
         display: 'flex',
         flexDirection: 'column',
         height: '100vh',
-        position: 'sticky',
+        position: isMobile ? 'fixed' : 'sticky',
         top: 0,
-        zIndex: 50,
+        left: 0,
+        zIndex: isMobile ? 200 : 50,
         boxSizing: 'border-box',
         userSelect: 'none',
-        transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        transition: isMobile ? 'transform 0.25s ease' : 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        transform: isMobile ? `translateX(${isMobileOpen ? '0' : '-100%'})` : undefined,
         overflow: 'hidden',
         boxShadow: '2px 0 10px rgba(0, 0, 0, 0.1)',
       }}
@@ -85,16 +95,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Header Superior con Logo y Botón de Colapsar (Figma Comentario #2) */}
       <div
         style={{
-          padding: isCollapsed ? '24px 12px 16px' : '26px 18px 18px 22px',
+          padding: collapsed ? '24px 12px 16px' : '26px 18px 18px 22px',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: isCollapsed ? 'center' : 'space-between',
+          justifyContent: collapsed ? 'center' : 'space-between',
           borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
           minHeight: '72px',
           boxSizing: 'border-box',
         }}
       >
-        {!isCollapsed ? (
+        {!collapsed ? (
           <img
             src={arjeLogoWhite}
             alt="ARJE"
@@ -127,7 +137,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
 
-        {onToggleCollapse && !isCollapsed && (
+        {!isMobile && onToggleCollapse && !collapsed && (
           <button
             onClick={onToggleCollapse}
             title="Contraer barra de navegación"
@@ -161,7 +171,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <nav
         style={{
           flex: 1,
-          padding: isCollapsed ? '16px 10px' : '16px 14px',
+          padding: collapsed ? '16px 10px' : '16px 14px',
           display: 'flex',
           flexDirection: 'column',
           gap: '8px',
@@ -177,14 +187,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           return (
             <button
               key={item.id}
-              onClick={() => onSelectTab(item.id)}
-              title={isCollapsed ? item.label : undefined}
+              onClick={() => {
+                onSelectTab(item.id);
+                if (isMobile) onCloseMobile?.();
+              }}
+              title={collapsed ? item.label : undefined}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: isCollapsed ? 'center' : 'flex-start',
+                justifyContent: collapsed ? 'center' : 'flex-start',
                 gap: '14px',
-                padding: isCollapsed ? '12px' : '10px 16px',
+                padding: collapsed ? '12px' : '10px 16px',
                 borderRadius: '8px',
                 // En Figma: Gradiente Naranja #F36B2E cuando está activo, transparente si inactivo
                 background: isActive
@@ -212,15 +225,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }
               }}
             >
-              <Icon size={isCollapsed ? 22 : 19} color="#FFFFFF" style={{ flexShrink: 0 }} />
-              {!isCollapsed && <span>{item.label}</span>}
+              <Icon size={collapsed ? 22 : 19} color="#FFFFFF" style={{ flexShrink: 0 }} />
+              {!collapsed && <span>{item.label}</span>}
             </button>
           );
         })}
       </nav>
 
       {/* Botón de Expandir cuando está Colapsado */}
-      {isCollapsed && onToggleCollapse && (
+      {collapsed && onToggleCollapse && (
         <div style={{ padding: '8px 10px', display: 'flex', justifyContent: 'center' }}>
           <button
             onClick={onToggleCollapse}
@@ -249,11 +262,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Footer del Usuario con Avatar Blobatar (droplet shape) y Logout */}
       <div
         style={{
-          padding: isCollapsed ? '14px 10px' : '14px 16px',
+          padding: collapsed ? '14px 10px' : '14px 16px',
           borderTop: '1px solid rgba(255, 255, 255, 0.15)',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: isCollapsed ? 'center' : 'space-between',
+          justifyContent: collapsed ? 'center' : 'space-between',
         }}
       >
         <div
@@ -267,12 +280,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Avatar con la forma droplet de blobatar.dev */}
           <UserBlobatar
             name={currentUser?.nombre || 'Administrador'}
-            size={isCollapsed ? 34 : 32}
+            size={collapsed ? 34 : 32}
             showBorder={false}
             isOnline={true}
           />
 
-          {!isCollapsed && (
+          {!collapsed && (
             <div
               style={{
                 fontSize: '12px',
@@ -290,7 +303,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
-        {!isCollapsed && (
+        {!collapsed && (
           <button
             onClick={onLogout}
             title="Cerrar sesión"

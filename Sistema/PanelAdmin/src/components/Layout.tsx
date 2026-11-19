@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sidebar, ScreenTab } from './Sidebar';
 import { Header } from './Header';
 import { UsuarioDTO, ReporteDTO } from '../types';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 interface LayoutProps {
   currentTab: ScreenTab;
@@ -33,6 +34,8 @@ export const Layout: React.FC<LayoutProps> = ({
       return false;
     }
   });
+  const isMobile = useIsMobile();
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   const handleToggleCollapse = () => {
     setIsCollapsed((prev) => {
@@ -54,7 +57,23 @@ export const Layout: React.FC<LayoutProps> = ({
         onLogout={onLogout}
         isCollapsed={isCollapsed}
         onToggleCollapse={handleToggleCollapse}
+        isMobile={isMobile}
+        isMobileOpen={isMobileNavOpen}
+        onCloseMobile={() => setIsMobileNavOpen(false)}
       />
+
+      {/* Backdrop del drawer móvil: cierra la barra lateral al tocar fuera */}
+      {isMobile && isMobileNavOpen && (
+        <div
+          onClick={() => setIsMobileNavOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.4)',
+            zIndex: 49,
+          }}
+        />
+      )}
 
       {/* Contenedor principal con Header arriba y contenido scrollable */}
       <div
@@ -77,12 +96,14 @@ export const Layout: React.FC<LayoutProps> = ({
           onSelectReporte={onSelectReporte}
           isSidebarCollapsed={isCollapsed}
           onToggleSidebar={handleToggleCollapse}
+          isMobile={isMobile}
+          onOpenMobileNav={() => setIsMobileNavOpen(true)}
         />
 
         <main
           style={{
             flex: 1,
-            padding: '24px 32px 48px',
+            padding: isMobile ? '16px 16px 32px' : '24px 32px 48px',
             overflowY: 'auto',
           }}
         >

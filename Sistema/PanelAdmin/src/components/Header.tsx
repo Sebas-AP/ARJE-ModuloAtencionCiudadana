@@ -11,6 +11,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Menu,
 } from 'lucide-react';
 import { ScreenTab } from './Sidebar';
 import { ReporteDTO, UsuarioDTO } from '../types';
@@ -26,6 +27,8 @@ interface HeaderProps {
   onSelectReporte?: (reporteId: number) => void;
   isSidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
+  isMobile?: boolean;
+  onOpenMobileNav?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -38,6 +41,8 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectReporte,
   isSidebarCollapsed = false,
   onToggleSidebar,
+  isMobile = false,
+  onOpenMobileNav,
 }) => {
   const [currentTime, setCurrentTime] = useState<string>('');
   const [showNotifications, setShowNotifications] = useState(false);
@@ -129,7 +134,28 @@ export const Header: React.FC<HeaderProps> = ({
     >
       {/* Title & Subtitle + Botón colapsar si sidebar está contraído */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-        {onToggleSidebar && (
+        {isMobile && onOpenMobileNav && (
+          <button
+            onClick={onOpenMobileNav}
+            title="Abrir menú de navegación"
+            style={{
+              background: 'transparent',
+              border: '1px solid var(--color-border)',
+              borderRadius: '8px',
+              width: '36px',
+              height: '36px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              color: 'var(--color-dark-navy)',
+            }}
+          >
+            <Menu size={18} />
+          </button>
+        )}
+
+        {!isMobile && onToggleSidebar && (
           <button
             onClick={onToggleSidebar}
             title={isSidebarCollapsed ? 'Expandir barra lateral' : 'Contraer barra lateral'}

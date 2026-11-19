@@ -7,6 +7,7 @@ import { StatusBadge } from './StatusBadge';
 import { CategoriaBadge } from './CategoriaBadge';
 import { getMaptilerConfigFromEnv } from '../services/maptilerConfig';
 import { isValidCoordinatePair } from '../services/ubicacionesModel';
+import { shouldAutoRecenter } from '../services/mapRecenterModel';
 
 function formatLocationTime(fechaHora: string): string {
   const date = new Date(fechaHora);
@@ -89,10 +90,12 @@ const DEFAULT_CENTER: [number, number] = [23.6345, -102.5528];
 
 function RecenterMap({ center, zoom }: { center: [number, number]; zoom?: number }) {
   const map = useMap();
-  const [latitud, longitud] = center;
+  const hasCenteredOnce = useRef(false);
   useEffect(() => {
-    map.setView([latitud, longitud], zoom || map.getZoom());
-  }, [latitud, longitud, zoom, map]);
+    if (!shouldAutoRecenter(hasCenteredOnce.current)) return;
+    hasCenteredOnce.current = true;
+    map.setView(center, zoom || map.getZoom());
+  }, [center, zoom, map]);
   return null;
 }
 

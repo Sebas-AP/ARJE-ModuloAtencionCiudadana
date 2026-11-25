@@ -16,6 +16,7 @@ import {
 import { ScreenTab } from './Sidebar';
 import { ReporteDTO, UsuarioDTO } from '../types';
 import { UserBlobatar } from './UserBlobatar';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 interface HeaderProps {
   currentTab: ScreenTab;
@@ -47,6 +48,9 @@ export const Header: React.FC<HeaderProps> = ({
   const [currentTime, setCurrentTime] = useState<string>('');
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  // Punto intermedio entre el ancho "móvil" (drawer) y el de escritorio completo,
+  // donde título + reloj + perfil ya no caben todos en una sola fila.
+  const isCompact = useIsMobile(1180);
 
   useEffect(() => {
     const updateTime = () => {
@@ -124,7 +128,8 @@ export const Header: React.FC<HeaderProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '0 28px',
+        gap: '12px',
+        padding: isMobile ? '0 14px' : isCompact ? '0 18px' : '0 28px',
         position: 'sticky',
         top: 0,
         zIndex: 40,
@@ -133,7 +138,7 @@ export const Header: React.FC<HeaderProps> = ({
       }}
     >
       {/* Title & Subtitle + Botón colapsar si sidebar está contraído */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: 0, flex: '1 1 auto', overflow: 'hidden' }}>
         {isMobile && onOpenMobileNav && (
           <button
             onClick={onOpenMobileNav}
@@ -185,16 +190,20 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
             <h2
               style={{
-                fontSize: '20px',
+                fontSize: isCompact ? '16px' : '20px',
                 fontWeight: 800,
                 color: 'var(--color-dark-navy)',
                 margin: 0,
                 lineHeight: 1.2,
                 fontFamily: "var(--font-family-heading, 'Inria Sans', sans-serif)",
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
               }}
             >
               {title}
@@ -209,46 +218,54 @@ export const Header: React.FC<HeaderProps> = ({
                   fontWeight: 700,
                   borderRadius: 'var(--radius-full)',
                   border: '1px solid rgba(0, 184, 217, 0.3)',
+                  flexShrink: 0,
                 }}
               >
                 {reportes.length} registros
               </span>
             )}
           </div>
-          <p
-            style={{
-              fontSize: '12.5px',
-              color: 'var(--color-text-muted)',
-              margin: '2px 0 0 0',
-            }}
-          >
-            {subtitle}
-          </p>
+          {!isCompact && (
+            <p
+              style={{
+                fontSize: '12.5px',
+                color: 'var(--color-text-muted)',
+                margin: '2px 0 0 0',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {subtitle}
+            </p>
+          )}
         </div>
       </div>
 
       {/* Right Actions & User Profile Area (Figma Header) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-        {/* Real-time Clock */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '6px 14px',
-            backgroundColor: 'var(--color-light-gray)',
-            borderRadius: 'var(--radius-full)',
-            border: '1px solid var(--color-border)',
-            color: 'var(--color-dark-navy)',
-            fontSize: '12.5px',
-            fontWeight: 500,
-          }}
-        >
-          <Clock size={14} color="var(--color-electric-blue)" />
-          <span style={{ textTransform: 'capitalize' }}>
-            {currentTime || 'Cargando hora...'}
-          </span>
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: isCompact ? '8px' : '14px', flexShrink: 0 }}>
+        {/* Real-time Clock: se oculta en anchos reducidos, es decorativo */}
+        {!isCompact && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '6px 14px',
+              backgroundColor: 'var(--color-light-gray)',
+              borderRadius: 'var(--radius-full)',
+              border: '1px solid var(--color-border)',
+              color: 'var(--color-dark-navy)',
+              fontSize: '12.5px',
+              fontWeight: 500,
+            }}
+          >
+            <Clock size={14} color="var(--color-electric-blue)" />
+            <span style={{ textTransform: 'capitalize' }}>
+              {currentTime || 'Cargando hora...'}
+            </span>
+          </div>
+        )}
 
         {/* Refresh Button */}
         <button
@@ -344,7 +361,7 @@ export const Header: React.FC<HeaderProps> = ({
                 position: 'absolute',
                 top: '48px',
                 right: 0,
-                width: '360px',
+                width: 'min(360px, calc(100vw - 28px))',
                 backgroundColor: 'var(--color-white)',
                 borderRadius: 'var(--radius-lg)',
                 boxShadow: 'var(--shadow-xl)',
@@ -550,27 +567,29 @@ export const Header: React.FC<HeaderProps> = ({
               showBorder={true}
             />
 
-            <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
-              <span
-                style={{
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  color: 'var(--color-dark-navy)',
-                  lineHeight: 1.2,
-                }}
-              >
-                {currentUser?.nombre || 'Admin ARJE'}
-              </span>
-              <span
-                style={{
-                  fontSize: '11px',
-                  color: 'var(--color-text-muted)',
-                  fontWeight: 500,
-                }}
-              >
-                {currentUser?.rol || 'Administrador'}
-              </span>
-            </div>
+            {!isCompact && (
+              <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
+                <span
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: 'var(--color-dark-navy)',
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {currentUser?.nombre || 'Admin ARJE'}
+                </span>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    color: 'var(--color-text-muted)',
+                    fontWeight: 500,
+                  }}
+                >
+                  {currentUser?.rol || 'Administrador'}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Botón de Logout directo en la barra superior (como en el diseño Figma) */}

@@ -56,7 +56,6 @@ export const Layout: React.FC<LayoutProps> = ({
         currentUser={currentUser}
         onLogout={onLogout}
         isCollapsed={isCollapsed}
-        onToggleCollapse={handleToggleCollapse}
         isMobile={isMobile}
         isMobileOpen={isMobileNavOpen}
         onCloseMobile={() => setIsMobileNavOpen(false)}

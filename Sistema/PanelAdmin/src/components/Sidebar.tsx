@@ -6,13 +6,10 @@ import {
   BarChart3,
   Map,
   LogOut,
-  ChevronLeft,
-  ChevronRight,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from 'lucide-react';
 import { UsuarioDTO } from '../types';
 import arjeLogoWhite from '../assets/arje-logo-white.png';
+import arjeIconWhite from '../assets/arje-icon-white.png';
 import { UserBlobatar } from './UserBlobatar';
 import { isTabAllowedForRole } from '../services/roleAccess';
 
@@ -24,7 +21,6 @@ interface SidebarProps {
   currentUser: UsuarioDTO | null;
   onLogout: () => void;
   isCollapsed?: boolean;
-  onToggleCollapse?: () => void;
   isMobile?: boolean;
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
@@ -36,7 +32,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentUser,
   onLogout,
   isCollapsed = false,
-  onToggleCollapse,
   isMobile = false,
   isMobileOpen = false,
   onCloseMobile,
@@ -97,13 +92,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         boxShadow: '2px 0 10px rgba(0, 0, 0, 0.1)',
       }}
     >
-      {/* Header Superior con Logo y Botón de Colapsar (Figma Comentario #2) */}
+      {/* Header Superior con Logo centrado (el botón de colapsar vive en el Header superior) */}
       <div
         style={{
-          padding: collapsed ? '24px 12px 16px' : '26px 18px 18px 22px',
+          padding: collapsed ? '24px 12px 16px' : '26px 18px 18px',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: collapsed ? 'center' : 'space-between',
+          justifyContent: 'center',
           borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
           minHeight: '72px',
           boxSizing: 'border-box',
@@ -114,61 +109,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
             src={arjeLogoWhite}
             alt="ARJE"
             style={{
-              height: '36px',
+              height: '46px',
               width: 'auto',
-              maxWidth: '140px',
+              maxWidth: '170px',
               objectFit: 'contain',
               transition: 'opacity 0.2s ease',
             }}
           />
         ) : (
-          <div
+          <img
+            src={arjeIconWhite}
+            alt="ARJE"
             title="ARJE Sistema"
             style={{
               width: '38px',
               height: '38px',
-              borderRadius: '8px',
-              background: 'rgba(255, 255, 255, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 800,
-              fontSize: '18px',
-              color: '#FFFFFF',
-              letterSpacing: '1px',
+              objectFit: 'contain',
             }}
-          >
-            A
-          </div>
-        )}
-
-        {!isMobile && onToggleCollapse && !collapsed && (
-          <button
-            onClick={onToggleCollapse}
-            title="Contraer barra de navegación"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'rgba(255, 255, 255, 0.7)',
-              cursor: 'pointer',
-              padding: '6px',
-              borderRadius: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'color 0.15s, background-color 0.15s',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = '#FFFFFF';
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = 'rgba(255, 255, 255, 0.7)';
-              e.currentTarget.style.backgroundColor = 'transparent';
-            }}
-          >
-            <PanelLeftClose size={18} />
-          </button>
+          />
         )}
       </div>
 
@@ -236,33 +194,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           );
         })}
       </nav>
-
-      {/* Botón de Expandir cuando está Colapsado */}
-      {collapsed && onToggleCollapse && (
-        <div style={{ padding: '8px 10px', display: 'flex', justifyContent: 'center' }}>
-          <button
-            onClick={onToggleCollapse}
-            title="Expandir barra de navegación"
-            style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              backgroundColor: 'rgba(255, 255, 255, 0.1)',
-              border: 'none',
-              color: '#FFFFFF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              transition: 'background-color 0.15s',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.2)')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)')}
-          >
-            <PanelLeftOpen size={18} />
-          </button>
-        </div>
-      )}
 
       {/* Footer del Usuario con Avatar Blobatar (droplet shape) y Logout */}
       <div

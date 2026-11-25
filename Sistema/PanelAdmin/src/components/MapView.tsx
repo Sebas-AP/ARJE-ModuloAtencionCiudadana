@@ -148,6 +148,9 @@ export const MapView: React.FC<MapViewProps> = ({
   const [tileError, setTileError] = useState(false);
   const [tileAttempt, setTileAttempt] = useState(0);
   const [geoCenter, setGeoCenter] = useState<[number, number] | null>(null);
+  // true una vez que el navegador respondió (con o sin ubicación), para no caer
+  // a reportCenter/DEFAULT_CENTER mientras la geolocalización real todavía puede llegar.
+  const [geoResolved, setGeoResolved] = useState(false);
   const [mapCenter, setMapCenter] = useState<[number, number]>(center ?? DEFAULT_CENTER);
   const handleMapCenterChange = useCallback((next: [number, number]) => {
     setMapCenter(next);
@@ -171,10 +174,10 @@ export const MapView: React.FC<MapViewProps> = ({
   }, [visibleReportes]);
 
   useEffect(() => {
-    if (center) return;
+    if (center) { setGeoResolved(true); return; }
 
     const browserNavigator = typeof navigator === 'undefined' ? undefined : navigator;
-    if (!browserNavigator?.geolocation) return;
+    if (!browserNavigator?.geolocation) { setGeoResolved(true); return; }
 
     let cancelled = false;
     browserNavigator.geolocation.getCurrentPosition(
@@ -183,16 +186,21 @@ export const MapView: React.FC<MapViewProps> = ({
         if (isValidCoordinatePair(position.coords.latitude, position.coords.longitude)) {
           setGeoCenter([position.coords.latitude, position.coords.longitude]);
         }
+        setGeoResolved(true);
       },
-      () => {},
+      () => { if (!cancelled) setGeoResolved(true); },
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
     );
 
     return () => { cancelled = true; };
   }, [center]);
 
-  const resolvedCenter = center ?? reportCenter ?? geoCenter ?? DEFAULT_CENTER;
-  const resolvedZoom = center || reportCenter || geoCenter ? zoom : 5;
+  // La ubicación real del dispositivo manda sobre el promedio de reportes: evita que el mapa
+  // "salte" a donde esté la mayoría de los reportes en vez de quedarse donde está el administrador.
+  // Mientras la geolocalización no resuelve (éxito o error), no se usa ningún fallback para no
+  // perder la carrera y quedar fijo en un centro que ya no se vuelve a actualizar.
+  const resolvedCenter = center ?? geoCenter ?? (geoResolved ? reportCenter : null) ?? DEFAULT_CENTER;
+  const resolvedZoom = center || geoCenter || (geoResolved && reportCenter) ? zoom : 5;
 
   const retryTiles = () => {
     setTileError(false);

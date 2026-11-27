@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, RefreshControl, ActivityIndicator, Alert, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, FlatList, RefreshControl, ActivityIndicator, TextInput, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
+import { showAlert } from '../../utils/alert';
 import { authService } from '../../services/authService';
 import { reportesService } from '../../services/reportesService';
 import { ReporteCard } from '../../components/ReporteCard';
@@ -52,8 +53,8 @@ export default function ReportesScreen() {
   const cambiarDisponibilidad = async (availability: Availability) => {
     if (!cuadrilla || savingAvailability || pendingAvailability || sync.isLoading || sync.error || (availability === 1 && !canSelectAvailable(activeReportCount))) return;
     setSavingAvailability(true);
-    try { const result = await queueAvailability(availability); await sync.refresh(); if (getOperationFeedback(result) === 'synced') await cargarReportes(); Alert.alert('Disponibilidad', operationFeedbackMessages[getOperationFeedback(result)]); }
-    catch (error: unknown) { Alert.alert('Error', error instanceof Error ? error.message : 'No se pudo guardar la disponibilidad'); }
+    try { const result = await queueAvailability(availability); await sync.refresh(); if (getOperationFeedback(result) === 'synced') await cargarReportes(); showAlert('Disponibilidad', operationFeedbackMessages[getOperationFeedback(result)]); }
+    catch (error: unknown) { showAlert('Error', error instanceof Error ? error.message : 'No se pudo guardar la disponibilidad'); }
     finally { setSavingAvailability(false); }
   };
   const visibleReportes = filterReportes(reportes, query, status);

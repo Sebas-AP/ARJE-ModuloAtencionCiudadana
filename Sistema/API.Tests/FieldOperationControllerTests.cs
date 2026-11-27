@@ -4,6 +4,7 @@ using System.Data.Common;
 using ARJE.Api.Controllers;
 using ARJE.Api.DTOs.Cuadrilla;
 using ARJE.Api.DTOs.Evidencia;
+using ARJE.Api.DTOs.Reporte;
 using ARJE.Api.DTOs.SeguimientoUbicacion;
 using ARJE.Api.Entidades;
 using ARJE.Api.Entidades.Enums;
@@ -361,6 +362,23 @@ public class FieldOperationControllerTests : IDisposable
         Assert.IsType<NoContentResult>(result);
         context.ChangeTracker.Clear();
         Assert.Equal(EstatusReporte.Cerrado, (await context.Reportes.FindAsync(report.Id))!.Estatus);
+    }
+
+    [Fact]
+    public async Task Supervising_crew_sees_the_supervised_report_in_their_own_list()
+    {
+        var report = await AddReport(EstatusReporte.EnSupervision, resolution: true);
+        report.IdCuadrillaSupervisora = 2;
+        await context.SaveChangesAsync();
+
+        var controller = Authenticate(new CuadrillasController(context, mapper, cache, null!), "2");
+        var result = await controller.GetMisReportes();
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var reportes = Assert.IsAssignableFrom<List<ReporteDTO>>(ok.Value);
+        var dto = Assert.Single(reportes, r => r.Id == report.Id);
+        Assert.Equal(2, dto.IdCuadrillaSupervisora);
+        Assert.Equal(1, dto.IdCuadrillaAsignada);
     }
 
     [Fact]

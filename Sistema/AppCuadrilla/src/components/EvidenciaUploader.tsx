@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Image, ActivityIndicator, Platform, Modal, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator, Platform, Modal, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
+import { showAlert } from '../utils/alert';
 import { reportesService } from '../services/reportesService';
 import { getOperationFeedback, operationFeedbackMessages } from '../services/fieldUiPolicy';
 import type { SyncResult } from '../services/syncService';
@@ -39,7 +40,7 @@ export const EvidenciaUploader: React.FC<EvidenciaUploaderProps> = ({
 
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permiso denegado', 'Se necesita acceso a la galería para seleccionar imágenes');
+      showAlert('Permiso denegado', 'Se necesita acceso a la galería para seleccionar imágenes');
       return;
     }
 
@@ -60,7 +61,7 @@ export const EvidenciaUploader: React.FC<EvidenciaUploaderProps> = ({
 
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permiso denegado', 'Se necesita acceso a la cámara para tomar fotos');
+      showAlert('Permiso denegado', 'Se necesita acceso a la cámara para tomar fotos');
       return;
     }
 
@@ -82,13 +83,13 @@ export const EvidenciaUploader: React.FC<EvidenciaUploaderProps> = ({
     try {
       const result = await reportesService.subirEvidenciaResolucion(idReporte, imagen, archivo.name, archivo.mimeType);
 
-      Alert.alert('Evidencia', operationFeedbackMessages[getOperationFeedback(result)]);
+      showAlert('Evidencia', operationFeedbackMessages[getOperationFeedback(result)]);
       setImagen(null);
       setArchivo(null);
       onSuccess?.(result);
     } catch (error: unknown) {
       console.error('Error subiendo evidencia:', error);
-      Alert.alert('Error', error instanceof Error ? error.message : 'No se pudo guardar la evidencia');
+      showAlert('Error', error instanceof Error ? error.message : 'No se pudo guardar la evidencia');
     } finally {
       setSubiendo(false);
     }
@@ -104,7 +105,7 @@ export const EvidenciaUploader: React.FC<EvidenciaUploaderProps> = ({
       void seleccionarImagen();
       return;
     }
-    Alert.alert('Agregar evidencia', 'Elige cómo agregar la foto del reporte.', [
+    showAlert('Agregar evidencia', 'Elige cómo agregar la foto del reporte.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Tomar foto', onPress: () => { void tomarFoto(); } },
       { text: 'Galería', onPress: () => { void seleccionarImagen(); } },

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getTerminalOperationDetails, getRecoverableOperationCount } from '../src/services/syncRecoveryPolicy.ts';
+import { getTerminalOperationDetails, getRecoverableOperationCount, requiresReauthentication } from '../src/services/syncRecoveryPolicy.ts';
 
 test('terminal operations expose their stored rejection reason and a discard-only recovery action', () => {
   const operations = [
@@ -25,6 +25,23 @@ test('terminal operations without an API message still provide a safe explanatio
     error: 'El servidor rechazó esta operación. Descártala antes de registrar un nuevo cambio.' ,
   }]);
   assert.equal(getRecoverableOperationCount([{ id: 'rejected', kind: 'availability', terminal: true }]), 0);
+});
+
+test('a 403 is shown as a permission denial, not a rejection reason', () => {
+  assert.deepEqual(getTerminalOperationDetails([
+    { id: 'forbidden', kind: 'supervisionResult', reportId: 1013, terminal: true, lastError: 'API Error 403: ' },
+  ]), [{
+    id: 'forbidden',
+    description: 'Resultado de supervisión del reporte #1013',
+    error: 'No tienes permiso para realizar esta operación.',
+  }]);
+});
+
+test('only an expired session (401) requires signing in again; a permission denial (403) does not', () => {
+  assert.equal(requiresReauthentication([{ lastError: 'API Error 401: Unauthorized' }]), true);
+  assert.equal(requiresReauthentication([{ lastError: 'API Error 403: Forbidden' }]), false);
+  assert.equal(requiresReauthentication([{ lastError: 'API Error 400: Bad Request' }]), false);
+  assert.equal(requiresReauthentication([]), false);
 });
 
 test('terminal field-workflow operations identify the action that was rejected', () => {

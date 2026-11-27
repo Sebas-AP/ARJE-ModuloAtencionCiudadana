@@ -468,13 +468,24 @@ public class ReportesController : ControllerBase
     }
 
     [HttpPut("{id:int}/supervision")]
-    [Authorize(Roles = "Administrador")]
+    [Authorize(Roles = "Administrador,Supervisor")]
     public async Task<ActionResult> ProgramarSupervision(int id, [FromBody] ProgramarSupervisionDTO dto)
     {
-        var reporte = await _context.Reportes.FindAsync(id);
+        var reporte = await _context.Reportes
+            .Include(r => r.CuadrillaAsignada)
+            .FirstOrDefaultAsync(r => r.Id == id);
         if (reporte == null)
         {
             return NotFound();
+        }
+
+        if (_fieldOperationPolicy.IsSupervisor(User))
+        {
+            var sector = _fieldOperationPolicy.GetSupervisorSector(User);
+            if (sector == null || reporte.CuadrillaAsignada?.Sector != sector)
+            {
+                return Forbid();
+            }
         }
 
         if (reporte.IdCuadrillaAsignada.HasValue && reporte.IdCuadrillaAsignada == dto.IdCuadrillaSupervisora)

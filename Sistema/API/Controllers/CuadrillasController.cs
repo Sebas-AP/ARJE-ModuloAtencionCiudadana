@@ -156,7 +156,7 @@ public class CuadrillasController : CustomBaseController<Cuadrilla, CuadrillaCre
         var reportes = await _context.Reportes
             .Include(r => r.CuadrillaAsignada)
             .Include(r => r.Evidencias)
-            .Where(r => r.IdCuadrillaAsignada == id)
+            .Where(r => r.IdCuadrillaAsignada == id || r.IdCuadrillaSupervisora == id)
             .OrderByDescending(r => r.FechaRecibido)
             .ToListAsync();
 

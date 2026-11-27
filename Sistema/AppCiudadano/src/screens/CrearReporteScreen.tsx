@@ -11,13 +11,14 @@ import {
   ActivityIndicator,
   Modal,
   Image,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
+import { showAlert } from '../utils/alert';
+import { evidenciaAttachmentFromAsset } from '../services/evidenciaAssetModel';
 import {
   COLORS, SPACING, FONT_SIZES, FONT_WEIGHTS, BORDER_RADIUS,
   PROBLEMAS_FRECUENTES, OTRO_PROBLEMA_LABEL, MIN_DESCRIPCION_OTRO_LENGTH, MAX_DESCRIPCION_LENGTH,
@@ -42,6 +43,8 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 interface EvidenciaLocal {
   uri: string;
   tipo: TipoEvidencia;
+  name: string;
+  mimeType: string;
   status: 'pending' | 'uploading' | 'synced' | 'failed';
   error?: string;
 }
@@ -186,51 +189,41 @@ export const CrearReporteScreen = () => {
   };
 
   // Selector de archivos / imágenes
-  const handlePickAttachment = async () => {
-    Alert.alert(
-      'Adjuntar evidencia',
-      'Selecciona el origen del archivo',
-      [
-{
-            text: 'Cámara',
-            onPress: async () => {
-              const perm = await ImagePicker.requestCameraPermissionsAsync();
-              if (!perm.granted) {
-                Alert.alert('Permiso denegado', 'Se requiere acceso a la cámara.');
-                return;
-              }
-              const res = await ImagePicker.launchCameraAsync({
-                mediaTypes: ['images'],
-                quality: 0.7,
-                allowsEditing: true,
-              });
-              if (!res.canceled && res.assets[0]) {
-                setEvidencias((prev) => [
-                  ...prev,
-                  { uri: res.assets[0].uri, tipo: TipoEvidencia.Inicial, status: 'pending' },
-                ]);
-              }
-            },
-          },
-          {
-            text: 'Galería de fotos',
-            onPress: async () => {
-              const res = await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ['images'],
-                quality: 0.7,
-                allowsEditing: true,
-              });
-              if (!res.canceled && res.assets[0]) {
-                setEvidencias((prev) => [
-                  ...prev,
-                  { uri: res.assets[0].uri, tipo: TipoEvidencia.Inicial, status: 'pending' },
-                ]);
-              }
-            },
-          },
-        { text: 'Cancelar', style: 'cancel' },
-      ]
-    );
+  const addEvidenciaFromAsset = (asset: ImagePicker.ImagePickerAsset) => {
+    const { name, mimeType } = evidenciaAttachmentFromAsset(asset);
+    setEvidencias((prev) => [
+      ...prev,
+      { uri: asset.uri, tipo: TipoEvidencia.Inicial, name, mimeType, status: 'pending' },
+    ]);
+  };
+
+  const pickFromCamera = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      showAlert('Permiso denegado', 'Se requiere acceso a la cámara.');
+      return;
+    }
+    const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7, allowsEditing: true });
+    if (!res.canceled && res.assets[0]) addEvidenciaFromAsset(res.assets[0]);
+  };
+
+  const pickFromLibrary = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7, allowsEditing: true });
+    if (!res.canceled && res.assets[0]) addEvidenciaFromAsset(res.assets[0]);
+  };
+
+  const handlePickAttachment = () => {
+    // En react-native-web, Alert.alert (y por lo tanto el selector con botones)
+    // no hace nada, así que en web se abre el selector de archivos directamente.
+    if (Platform.OS === 'web') {
+      void pickFromLibrary();
+      return;
+    }
+    showAlert('Adjuntar evidencia', 'Selecciona el origen del archivo', [
+      { text: 'Cámara', onPress: () => { void pickFromCamera(); } },
+      { text: 'Galería de fotos', onPress: () => { void pickFromLibrary(); } },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
   };
 
   const handleRemoveEvidencia = (uri: string) => {
@@ -248,20 +241,20 @@ export const CrearReporteScreen = () => {
       const uri = await captureRef(folioCardRef, { format: 'png', quality: 0.9 });
       const disponible = await Sharing.isAvailableAsync();
       if (!disponible) {
-        Alert.alert('No disponible', 'Compartir no está disponible en este dispositivo.');
+        showAlert('No disponible', 'Compartir no está disponible en este dispositivo.');
         return;
       }
       await Sharing.shareAsync(uri);
     } catch (err) {
       console.warn('Error al compartir captura del folio', err);
-      Alert.alert('Error', 'No se pudo generar la captura del folio.');
+      showAlert('Error', 'No se pudo generar la captura del folio.');
     }
   };
 
   const handleCopyFolio = async () => {
     if (!folioCreado) return;
     await Clipboard.setStringAsync(folioCreado);
-    Alert.alert('Folio copiado', 'El folio se copió al portapapeles.');
+    showAlert('Folio copiado', 'El folio se copió al portapapeles.');
   };
 
   const handleCoordinateChange = (next: Coordenadas) => {
@@ -285,12 +278,12 @@ export const CrearReporteScreen = () => {
   // Enviar reporte final
   const handleSubmitReport = async () => {
     if (!problemaSeleccionado) {
-      Alert.alert('Selecciona un problema', 'Elige el tipo de problema antes de enviar.');
+      showAlert('Selecciona un problema', 'Elige el tipo de problema antes de enviar.');
       return;
     }
 
     if (problemaSeleccionado === OTRO_PROBLEMA_LABEL && descripcion.trim().length < MIN_DESCRIPCION_OTRO_LENGTH) {
-      Alert.alert(
+      showAlert(
         'Descripción muy corta',
         `Describe el incidente con al menos ${MIN_DESCRIPCION_OTRO_LENGTH} caracteres.`
       );
@@ -299,7 +292,7 @@ export const CrearReporteScreen = () => {
 
     const coords = getConfirmedReportLocation(selectedCoordinate, locationConfirmed);
     if (!coords) {
-      Alert.alert('Ubicación requerida', 'Selecciona y confirma la ubicación exacta del incidente antes de enviar.');
+      showAlert('Ubicación requerida', 'Selecciona y confirma la ubicación exacta del incidente antes de enviar.');
       return;
     }
 
@@ -341,8 +334,8 @@ export const CrearReporteScreen = () => {
                 reporteId,
                 {
                   uri: ev.uri,
-                  name: `evidencia_${Date.now()}.jpg`,
-                  type: 'image/jpeg',
+                  name: ev.name,
+                  type: ev.mimeType,
                 },
                 ev.tipo,
                 uploadToken
@@ -358,7 +351,7 @@ export const CrearReporteScreen = () => {
         }
       } catch (apiError) {
         // Encolar offline - el reporte y las evidencias se sincronizarán luego
-        await addToQueue(payload, evidencias.map(e => ({ uri: e.uri, tipo: e.tipo })));
+        await addToQueue(payload, evidencias.map(e => ({ uri: e.uri, tipo: e.tipo, name: e.name, mimeType: e.mimeType })));
         allEvidenceSynced = false;
         // Marcar evidencias como pendientes de sincronización
         setEvidencias(prev => prev.map(e => ({ ...e, status: 'pending' as const })));
@@ -370,7 +363,7 @@ export const CrearReporteScreen = () => {
         setModalExitoVisible(true);
       } else {
         // Mostrar estado de evidencias pendientes
-        Alert.alert(
+        showAlert(
           'Reporte creado',
           reporteId 
             ? 'El reporte se creó correctamente, pero algunas evidencias no pudieron subirse. Se reintentarían automáticamente cuando haya conexión.'
@@ -378,7 +371,7 @@ export const CrearReporteScreen = () => {
         );
       }
     } catch (e) {
-      Alert.alert('Error', 'Ocurrió un error al procesar el reporte. Inténtalo de nuevo.');
+      showAlert('Error', 'Ocurrió un error al procesar el reporte. Inténtalo de nuevo.');
     } finally {
       setIsSubmitting(false);
     }

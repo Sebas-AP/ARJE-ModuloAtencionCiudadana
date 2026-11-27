@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isTabAllowedForRole, defaultTabForRole } from '../src/services/roleAccess.ts';
 
-test('un supervisor solo puede ver cuadrillas, indicadores y mapa', () => {
+test('un supervisor puede ver cuadrillas, indicadores, mapa y el detalle de un reporte', () => {
   assert.equal(isTabAllowedForRole('cuadrillas', 'Supervisor'), true);
   assert.equal(isTabAllowedForRole('indicadores', 'Supervisor'), true);
   assert.equal(isTabAllowedForRole('mapa', 'Supervisor'), true);
+  assert.equal(isTabAllowedForRole('seguimiento', 'Supervisor'), true);
   assert.equal(isTabAllowedForRole('dashboard', 'Supervisor'), false);
   assert.equal(isTabAllowedForRole('reportes', 'Supervisor'), false);
-  assert.equal(isTabAllowedForRole('seguimiento', 'Supervisor'), false);
 });
 
 test('un administrador puede ver cualquier pestaña', () => {

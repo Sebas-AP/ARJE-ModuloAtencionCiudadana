@@ -1,7 +1,8 @@
 import React from 'react';
-import { Alert, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { TerminalOperationDetail } from '../services/syncRecoveryPolicy';
+import { showAlert } from '../utils/alert';
 import { APP_THEME } from '../theme/appTheme';
 
 interface SyncStatusProps {
@@ -24,7 +25,7 @@ export const SyncStatus: React.FC<SyncStatusProps> = ({
 }) => {
   const router = useRouter();
   const confirmDiscard = (operation: TerminalOperationDetail) => {
-    Alert.alert(
+    showAlert(
       'Descartar operación rechazada',
       `${operation.description}: ${operation.error}\n\nEsta acción eliminará la operación guardada del dispositivo.`,
       [

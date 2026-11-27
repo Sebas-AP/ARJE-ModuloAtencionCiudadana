@@ -179,11 +179,11 @@ export interface OfflineReport {
   id: string;
   idempotencyKey: string;
   data: ReporteCreacionDTO;
-  evidencias: { uri: string; tipo: TipoEvidencia }[];
+  evidencias: { uri: string; tipo: TipoEvidencia; name: string; mimeType: string }[];
   timestamp: number;
   retries: number;
   stage: 'pending_creation' | 'creation_confirmed' | 'uploading_evidence' | 'completed' | 'failed';
-  evidenceStatus: { uri: string; tipo: TipoEvidencia; status: 'pending' | 'uploading' | 'synced' | 'failed'; remoteId?: number; error?: string }[];
+  evidenceStatus: { uri: string; tipo: TipoEvidencia; name: string; mimeType: string; status: 'pending' | 'uploading' | 'synced' | 'failed'; remoteId?: number; error?: string }[];
   remoteId?: number;
   uploadToken?: string;
   lastError?: OfflineError;

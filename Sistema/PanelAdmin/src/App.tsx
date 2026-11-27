@@ -11,7 +11,7 @@ import { MapaScreen } from './screens/MapaScreen';
 
 // Modales del sistema
 import { ModalAsignarCuadrilla } from './components/ModalAsignarCuadrilla';
-import { ModalCorregirCategoria } from './components/ModalCorregirCategoria';
+import { ModalReevaluarPrioridad } from './components/ModalReevaluarPrioridad';
 import { ModalProgramarSupervision } from './components/ModalProgramarSupervision';
 import { ModalNuevaCuadrilla } from './components/ModalNuevaCuadrilla';
 
@@ -23,7 +23,7 @@ import {
   UsuarioDTO,
   EstatusReporte,
   EstatusCuadrilla,
-  TipoProblema,
+  PrioridadReporte,
   CuadrillaCreacionDTO,
 } from './types';
 import { reportesService } from './services/reportesService';
@@ -228,16 +228,14 @@ export function App() {
   };
 
   const handleCorregirConfirm = async (
-    nuevaCategoria: string,
-    nuevoTipo: TipoProblema,
-    razonamiento: string
+    nuevaPrioridad: PrioridadReporte,
+    justificacion: string
   ) => {
     if (!corregirReporte) return;
     try {
-      await reportesService.actualizarCategoria(corregirReporte.id, {
-        categoria: nuevaCategoria,
-        tipoProblema: nuevoTipo,
-        razonamiento,
+      await reportesService.actualizarPrioridad(corregirReporte.id, {
+        prioridad: nuevaPrioridad,
+        justificacion,
       });
 
       // Actualizar estado local
@@ -246,10 +244,8 @@ export function App() {
           r.id === corregirReporte.id
             ? {
                 ...r,
-                categoria: nuevaCategoria,
-                tipoProblema: nuevoTipo,
-                razonamientoIA: razonamiento,
-                confianzaIA: 1.0, // 100% de confianza por revisión de administrador
+                prioridad: nuevaPrioridad,
+                justificacionPrioridad: justificacion,
               }
             : r
         )
@@ -257,11 +253,11 @@ export function App() {
 
       setCorregirReporte(null);
       showToast(
-        `Categoría del reporte ${corregirReporte.folio || corregirReporte.id} actualizada a: ${nuevaCategoria}`,
+        `Prioridad del reporte ${corregirReporte.folio || corregirReporte.id} actualizada`,
         'success'
       );
     } catch (err: any) {
-      showToast('Error al actualizar categoría: ' + err.message, 'error');
+      showToast('Error al actualizar prioridad: ' + err.message, 'error');
     }
   };
 
@@ -395,11 +391,12 @@ export function App() {
         <SeguimientoScreen
           reporte={currentReporte}
           cuadrillas={cuadrillas}
-          onBack={() => navigateTo('reportes')}
+          onBack={() => navigateTo(currentUser?.rol === 'Supervisor' ? 'cuadrillas' : 'reportes')}
           onOpenAsignarModal={(r) => setAsignarReporte(r)}
           onOpenCorregirModal={(r) => setCorregirReporte(r)}
           onOpenSupervisionModal={(r) => setSupervisionReporte(r)}
           onActualizarReporte={handleActualizarReporte}
+          currentUser={currentUser}
         />
       )}
 
@@ -421,6 +418,7 @@ export function App() {
           onOpenNuevaCuadrillaModal={() => setNuevaCuadrillaOpen(true)}
           onToggleDisponibilidad={handleToggleDisponibilidad}
           onViewReportesDeCuadrilla={() => navigateTo('reportes')}
+          onSelectReporte={handleSelectReporte}
           currentUser={currentUser}
         />
       )}
@@ -440,7 +438,7 @@ export function App() {
       )}
 
       {corregirReporte && (
-        <ModalCorregirCategoria
+        <ModalReevaluarPrioridad
           reporte={corregirReporte}
           isOpen={!!corregirReporte}
           onClose={() => setCorregirReporte(null)}

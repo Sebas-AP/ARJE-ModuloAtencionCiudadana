@@ -173,6 +173,30 @@ public class SupervisorSectorFilteringTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Supervisor_puede_programar_supervision_de_un_reporte_de_su_propio_sector()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, "/api/reportes/1/supervision")
+        {
+            Content = JsonContent.Create(new { IdCuadrillaSupervisora = 2 }),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", SupervisorToken(Sector.Norte));
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Supervisor_no_puede_programar_supervision_de_un_reporte_de_otro_sector()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, "/api/reportes/2/supervision")
+        {
+            Content = JsonContent.Create(new { IdCuadrillaSupervisora = 1 }),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", SupervisorToken(Sector.Norte));
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
     private string SupervisorToken(Sector sector) =>
         jwt.GenerarTokenUsuario(new UsuarioSistema { Id = 50, Usuario = $"sup_{sector}", Rol = RolUsuario.Supervisor, Sector = sector });
 

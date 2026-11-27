@@ -14,8 +14,9 @@ import {
   RotateCw,
   Image,
   ChevronRight,
+  Pencil,
 } from 'lucide-react';
-import { ReporteDTO, CuadrillaDTO, EstatusReporte, EvidenciaDTO, ReporteDetalleDTO } from '../types';
+import { ReporteDTO, CuadrillaDTO, EstatusReporte, EvidenciaDTO, ReporteDetalleDTO, UsuarioDTO } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { PrioridadBadge } from '../components/PrioridadBadge';
 import { MapView, type MapFocusTarget } from '../components/MapView';
@@ -32,6 +33,7 @@ interface SeguimientoScreenProps {
   onOpenCorregirModal: (reporte: ReporteDTO) => void;
   onOpenSupervisionModal: (reporte: ReporteDTO) => void;
   onActualizarReporte?: (reporteActualizado: Partial<ReporteDTO>) => Promise<void>;
+  currentUser: UsuarioDTO | null;
 }
 
 export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
@@ -42,10 +44,14 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
   onOpenCorregirModal,
   onOpenSupervisionModal,
   onActualizarReporte,
+  currentUser,
 }) => {
+  // El Supervisor es de solo lectura: no ve acciones que la API le rechazaría.
+  const puedeOperar = currentUser?.rol !== 'Supervisor';
   const [currentReporte, setCurrentReporte] = useState<ReporteDetalleDTO | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isReevaluating, setIsReevaluating] = useState<boolean>(false);
+  const [showAiMenu, setShowAiMenu] = useState<boolean>(false);
   const [selectedCuadrilla, setSelectedCuadrilla] = useState<string>(
     reporte.cuadrillaAsignadaNombre || ''
   );
@@ -484,19 +490,39 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
               gap: '16px',
             }}
           >
-            {/* Hora de registro */}
+            {/* Fecha y hora de registro */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '13.5px', color: '#64748B', fontWeight: 600 }}>
-                Hora de registro
+                Fecha y hora de registro
               </span>
               <span style={{ fontSize: '14px', color: '#19244E', fontWeight: 700 }}>
-                {new Date(currentReporte?.fechaCreacion || currentReporte?.fechaRecibido || Date.now()).toLocaleTimeString('es-MX', {
+                {new Date(currentReporte?.fechaCreacion || currentReporte?.fechaRecibido || Date.now()).toLocaleString('es-MX', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
                   hour: '2-digit',
                   minute: '2-digit',
-                })}{' '}
-                (hace 36min)
+                })}
               </span>
             </div>
+
+            {/* Fecha y hora de resolución (solo cuando el reporte ya quedó resuelto) */}
+            {isResuelto && currentReporte?.fechaResolucion && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '13.5px', color: '#64748B', fontWeight: 600 }}>
+                  Fecha y hora de resolución
+                </span>
+                <span style={{ fontSize: '14px', color: '#19244E', fontWeight: 700 }}>
+                  {new Date(currentReporte.fechaResolucion).toLocaleString('es-MX', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </div>
+            )}
 
             {/* Prioridad con PrioridadBadge reactivo */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -559,11 +585,12 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                   Agente IA (NVIDIA Llama)
                 </span>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {puedeOperar && (
+                <div style={{ position: 'relative' }}>
                   <button
-                    onClick={handleReevaluarPrioridad}
+                    onClick={() => setShowAiMenu((prev) => !prev)}
                     disabled={isReevaluating}
-                    title="Re-evaluar severidad y prioridad con el Agente IA"
+                    title="Reevaluar severidad y prioridad"
                     style={{
                       background: 'none',
                       border: '1px solid #FDBA74',
@@ -587,23 +614,78 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                       }}
                     />
                     <span>{isReevaluating ? 'Re-evaluando...' : 'Re-evaluar con IA'}</span>
+                    <ChevronDown size={12} />
                   </button>
 
-                  <button
-                    onClick={() => onOpenCorregirModal(currentReporte)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#0057D9',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      textDecoration: 'underline',
-                    }}
-                  >
-                    Corregir
-                  </button>
+                  {showAiMenu && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 4px)',
+                        right: 0,
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '8px',
+                        boxShadow: '0 8px 20px rgba(25, 36, 78, 0.12)',
+                        zIndex: 20,
+                        minWidth: '200px',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAiMenu(false);
+                          handleReevaluarPrioridad();
+                        }}
+                        disabled={isReevaluating}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '10px 12px',
+                          background: 'none',
+                          border: 'none',
+                          borderBottom: '1px solid #F1F5F9',
+                          color: '#1E293B',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          textAlign: 'left',
+                          cursor: isReevaluating ? 'wait' : 'pointer',
+                        }}
+                      >
+                        <RotateCw size={14} color="#EA580C" />
+                        Reevaluar con Agente IA
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAiMenu(false);
+                          onOpenCorregirModal(currentReporte);
+                        }}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '10px 12px',
+                          background: 'none',
+                          border: 'none',
+                          color: '#1E293B',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Pencil size={14} color="#0057D9" />
+                        Ajustar prioridad manualmente
+                      </button>
+                    </div>
+                  )}
                 </div>
+                )}
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -676,10 +758,11 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                 marginBottom: '12px',
               }}
             >
-              {isResuelto ? 'Supervisión del reporte completado' : 'Asignar cuadrilla de atención'}
+              {isResuelto ? 'Supervisión del reporte completado' : puedeOperar ? 'Asignar cuadrilla de atención' : null}
             </label>
 
             {/* Dropdown de Cuadrilla */}
+            {puedeOperar && (
             <div style={{ position: 'relative', marginBottom: '16px' }}>
               <select
                 value={selectedCuadrilla}
@@ -714,9 +797,10 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                 style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
               />
             </div>
+            )}
 
             {/* Recuadro para asignar tiempo estimado tras dar clic en atender (Figma Comentario #11) */}
-            {showTiempoEstimadoBox && !isResuelto && (
+            {puedeOperar && showTiempoEstimadoBox && !isResuelto && (
               <div
                 style={{
                   marginBottom: '16px',
@@ -869,7 +953,7 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                 <ClipboardCheck size={18} />
                 <span>Programar visita de supervisión</span>
               </button>
-            ) : !showTiempoEstimadoBox ? (
+            ) : puedeOperar && !showTiempoEstimadoBox ? (
               <button
                 onClick={() => {
                   // Figma Comentario #11: Mostrar recuadro para asignar tiempo estimado

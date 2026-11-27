@@ -26,6 +26,14 @@ export function canSelectAvailable(activeReportCount: number | null): boolean {
   return activeReportCount === 0;
 }
 
+/** Only the crew named as the report's supervisor may validate its supervision (RF-13). */
+export function canValidateSupervision(
+  idCuadrillaSupervisora: number | null | undefined,
+  ownCuadrillaId: number | null,
+): boolean {
+  return ownCuadrillaId != null && idCuadrillaSupervisora === ownCuadrillaId;
+}
+
 export async function refreshReportAfterStatus(
   reportId: number,
   operations: readonly { kind: string; reportId?: number }[],

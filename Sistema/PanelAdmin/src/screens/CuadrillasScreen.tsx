@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
-import { Eye, ArrowLeft, MapPin, User, Plus, Truck } from 'lucide-react';
+import { Eye, ArrowLeft, MapPin, User, Plus, Truck, ChevronRight } from 'lucide-react';
 import { CuadrillaDTO, ReporteDTO, EstatusCuadrilla, UsuarioDTO } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { MapView, type MapFocusTarget } from '../components/MapView';
@@ -15,6 +15,7 @@ interface CuadrillasScreenProps {
   onOpenNuevaCuadrillaModal: () => void;
   onToggleDisponibilidad: (cuadrillaId: number) => void;
   onViewReportesDeCuadrilla: (cuadrillaNombre: string) => void;
+  onSelectReporte: (id: number) => void;
   currentUser: UsuarioDTO | null;
 }
 
@@ -24,6 +25,7 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
   onOpenNuevaCuadrillaModal,
   onToggleDisponibilidad,
   onViewReportesDeCuadrilla,
+  onSelectReporte,
   currentUser,
 }) => {
   // El Supervisor es de solo lectura: no ve acciones que la API le rechazaría.
@@ -179,6 +181,7 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
               reportesDeCuadrilla.map((rep) => (
                 <div
                   key={rep.id}
+                  onClick={() => onSelectReporte(rep.id)}
                   style={{
                     backgroundColor: '#FFFFFF',
                     borderRadius: '8px',
@@ -187,12 +190,17 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    gap: '12px',
+                    cursor: 'pointer',
                   }}
                 >
                   <span style={{ fontSize: '14px', fontWeight: 600, color: '#19244E' }}>
                     {rep.categoria || rep.descripcion}
                   </span>
-                  <StatusBadge estatus={rep.estatus} size="sm" />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <StatusBadge estatus={rep.estatus} size="sm" />
+                    <ChevronRight size={16} color="#94A3B8" />
+                  </div>
                 </div>
               ))
             )}

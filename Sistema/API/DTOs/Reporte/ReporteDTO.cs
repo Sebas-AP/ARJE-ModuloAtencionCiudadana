@@ -27,6 +27,7 @@ public class ReporteDTO
     public string? ComentariosResolucion { get; set; }
     public int? IdCuadrillaAsignada { get; set; }
     public string? CuadrillaAsignadaNombre { get; set; }
+    public int? IdCuadrillaSupervisora { get; set; }
     public string? NumeroContrato { get; set; }
     public string? NombreCiudadano { get; set; }
     public int TotalEvidencias { get; set; }

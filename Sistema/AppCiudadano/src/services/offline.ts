@@ -1,8 +1,33 @@
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { OfflineReport, ReporteCreacionDTO, TipoEvidencia, OfflineErrorKind } from '../types';
 import { STORAGE_KEYS, OFFLINE_MAX_RETRIES, SYNC_INTERVAL } from '../constants';
 import { reportesService } from './reportes';
+import { deleteImageWeb, getImageWeb, storeImageWeb } from './webImageStorage';
+
+const isWeb = Platform.OS === 'web';
+const webEvidencePrefix = 'indexeddb://';
+
+// `blob:` URIs only live for the current page session; persist them in
+// IndexedDB on web so the offline queue can still retry after a reload.
+async function persistEvidenceUri(uri: string): Promise<string> {
+  if (!isWeb || uri.startsWith(webEvidencePrefix)) return uri;
+  const id = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  return storeImageWeb(uri, id);
+}
+
+async function resolveEvidenceUriForUpload(uri: string): Promise<string> {
+  if (!isWeb || !uri.startsWith(webEvidencePrefix)) return uri;
+  const dataUrl = await getImageWeb(uri.slice(webEvidencePrefix.length));
+  if (!dataUrl) throw new Error('La evidencia guardada ya no está disponible. Vuelve a adjuntarla.');
+  return dataUrl;
+}
+
+async function removePersistedEvidenceUri(uri: string): Promise<void> {
+  if (!isWeb || !uri.startsWith(webEvidencePrefix)) return;
+  await deleteImageWeb(uri.slice(webEvidencePrefix.length));
+}
 
 export type OfflineReportExtended = OfflineReport & {
   // Idempotency key for deduplication
@@ -57,7 +82,7 @@ class OfflineService {
 
   public async addToQueue(
     data: ReporteCreacionDTO,
-    evidencias: { uri: string; tipo: TipoEvidencia }[]
+    evidencias: { uri: string; tipo: TipoEvidencia; name: string; mimeType: string }[]
   ): Promise<string> {
     const queue = await this.getQueue();
     const id = `offline_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -69,15 +94,19 @@ class OfflineService {
       return existing.id;
     }
 
+    const persistedEvidencias = await Promise.all(
+      evidencias.map(async (e) => ({ ...e, uri: await persistEvidenceUri(e.uri) }))
+    );
+
     const report: OfflineReportExtended = {
       id,
       idempotencyKey,
       data,
-      evidencias: evidencias.map(e => ({ uri: e.uri, tipo: e.tipo })),
+      evidencias: persistedEvidencias,
       timestamp: Date.now(),
       retries: 0,
       stage: 'pending_creation',
-      evidenceStatus: evidencias.map(e => ({ uri: e.uri, tipo: e.tipo, status: 'pending' })),
+      evidenceStatus: persistedEvidencias.map(e => ({ uri: e.uri, tipo: e.tipo, name: e.name, mimeType: e.mimeType, status: 'pending' })),
       retryable: true,
     };
 
@@ -98,10 +127,12 @@ class OfflineService {
         ...r,
         idempotencyKey: r.idempotencyKey || `legacy_${r.id}`,
         stage: r.stage || 'pending_creation',
-        evidenceStatus: r.evidenceStatus || r.evidencias?.map((e: any) => ({ 
-          uri: e.uri, 
-          tipo: e.tipo, 
-          status: 'pending' 
+        evidenceStatus: r.evidenceStatus || r.evidencias?.map((e: any) => ({
+          uri: e.uri,
+          tipo: e.tipo,
+          name: e.name || 'evidencia.jpg',
+          mimeType: e.mimeType || 'image/jpeg',
+          status: 'pending'
         })) || [],
         retryable: r.retryable !== false,
         lastError: r.lastError,
@@ -118,9 +149,11 @@ class OfflineService {
 
   public async removeFromQueue(id: string): Promise<void> {
     const queue = await this.getQueue();
+    const removed = queue.find((r) => r.id === id);
     const filtered = queue.filter((r) => r.id !== id);
     await this.saveQueue(filtered);
     this.notifyListeners(filtered);
+    if (removed) await Promise.all(removed.evidencias.map((e) => removePersistedEvidenceUri(e.uri)));
   }
 
   public async updateReport(id: string, updates: Partial<OfflineReportExtended>): Promise<void> {
@@ -237,14 +270,16 @@ class OfflineService {
 
                 if (!report.uploadToken) throw new Error('No hay token de subida para esta evidencia');
 
+                const uploadUri = await resolveEvidenceUriForUpload(ev.uri);
                 await reportesService.uploadEvidenciaCiudadano(
                   report.remoteId,
-                  { uri: ev.uri, name: `evidencia_${Date.now()}.jpg`, type: 'image/jpeg' },
+                  { uri: uploadUri, name: ev.name, type: ev.mimeType },
                   ev.tipo,
                   report.uploadToken
                 );
 
                 updatedEvidenceStatus[i] = { ...ev, status: 'synced' };
+                await removePersistedEvidenceUri(ev.uri);
               } catch (error) {
                 allSynced = false;
                 updatedEvidenceStatus[i] = { ...ev, status: 'failed', error: error instanceof Error ? error.message : 'Error desconocido' };

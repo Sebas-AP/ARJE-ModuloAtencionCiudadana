@@ -1,8 +1,10 @@
 import React, { useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, Alert, ActivityIndicator, TouchableOpacity, TextInput, ScrollView, Linking, Platform } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, TextInput, ScrollView, Linking, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { showAlert } from '../../utils/alert';
+import { authService } from '../../services/authService';
 import { reportesService } from '../../services/reportesService';
 import { useLocation } from '../../hooks/useLocation';
 import { EvidenciaUploader } from '../../components/EvidenciaUploader';
@@ -10,7 +12,7 @@ import { OpcionSelector } from '../../components/OpcionSelector';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { SyncStatus } from '../../components/SyncStatus';
 import { useFieldSync } from '../../hooks/useFieldSync';
-import { getAllowedNextStatuses, getOperationFeedback, hasResolutionEvidence, operationFeedbackMessages, refreshReportAfterStatus, type FieldStatus } from '../../services/fieldUiPolicy';
+import { canValidateSupervision, getAllowedNextStatuses, getOperationFeedback, hasResolutionEvidence, operationFeedbackMessages, refreshReportAfterStatus, type FieldStatus } from '../../services/fieldUiPolicy';
 import type { SyncResult } from '../../services/syncService';
 import { MotivoEnProcesoLabels, MotivoResolucionLabels, ReporteDTO } from '../../types';
 import { getReporteStatusVisual } from '../../services/reportesListModel';
@@ -65,7 +67,7 @@ export default function ReporteDetalleScreen() {
       setMotivoResolucion(data.motivoResolucion ?? null);
       return true;
     }
-    catch (error: unknown) { Alert.alert('Error', error instanceof Error ? error.message : 'No se pudo cargar el reporte'); return false; }
+    catch (error: unknown) { showAlert('Error', error instanceof Error ? error.message : 'No se pudo cargar el reporte'); return false; }
     finally { setLoading(false); }
   }, [reporteId]);
 
@@ -113,13 +115,13 @@ export default function ReporteDetalleScreen() {
     setUbicacionActual(location);
     if (locationRequestedRef.current) {
       locationRequestedRef.current = false;
-      Alert.alert('Ubicación marcada', `Lat ${location.latitude.toFixed(5)}, Lon ${location.longitude.toFixed(5)}`);
+      showAlert('Ubicación marcada', `Lat ${location.latitude.toFixed(5)}, Lon ${location.longitude.toFixed(5)}`);
     }
   }, [location]);
   useEffect(() => {
     if (locationError && locationError !== lastLocationErrorRef.current) {
       lastLocationErrorRef.current = locationError;
-      Alert.alert('Error', locationError);
+      showAlert('Error', locationError);
     }
   }, [locationError]);
   const resolutionReady = evidenceConfirmed || hasResolutionEvidence(reporteId, reporte?.evidencias ?? [], sync.operations);
@@ -141,23 +143,23 @@ export default function ReporteDetalleScreen() {
       if (nuevoEstatus === 4 && feedback !== 'rejected') {
         setMotivoNotice(motivoLabel ? `El reporte ${folio} está en proceso por ${motivoLabel}.` : 'Reporte marcado como En Proceso.');
       } else {
-        Alert.alert('Estado del reporte', operationFeedbackMessages[feedback]);
+        showAlert('Estado del reporte', operationFeedbackMessages[feedback]);
       }
       setComentario('');
     }
-    catch (error: unknown) { Alert.alert('Error', error instanceof Error ? error.message : 'No se pudo guardar el estado'); }
+    catch (error: unknown) { showAlert('Error', error instanceof Error ? error.message : 'No se pudo guardar el estado'); }
     finally { setGuardando(false); }
   };
   const handleGuardarEstimado = async () => {
     const value = Number(estimado);
     const limite = unidadEstimado === 2 ? 30 : 240;
     if (!Number.isInteger(value) || value < 1 || value > limite) {
-      Alert.alert('Tiempo estimado', `Ingresa un valor entre 1 y ${limite} ${unidadEstimado === 2 ? 'días' : 'horas'}.`);
+      showAlert('Tiempo estimado', `Ingresa un valor entre 1 y ${limite} ${unidadEstimado === 2 ? 'días' : 'horas'}.`);
       return;
     }
     if (pending) return; setGuardando(true);
-    try { const result = await reportesService.actualizarTiempoEstimado(reporteId, value, unidadEstimado); await sync.refresh(); Alert.alert('Tiempo estimado', operationFeedbackMessages[getOperationFeedback(result)]); }
-    catch (error: unknown) { Alert.alert('Error', error instanceof Error ? error.message : 'No se pudo actualizar el tiempo estimado'); }
+    try { const result = await reportesService.actualizarTiempoEstimado(reporteId, value, unidadEstimado); await sync.refresh(); showAlert('Tiempo estimado', operationFeedbackMessages[getOperationFeedback(result)]); }
+    catch (error: unknown) { showAlert('Error', error instanceof Error ? error.message : 'No se pudo actualizar el tiempo estimado'); }
     finally { setGuardando(false); }
   };
   const handleGuardarMotivoProceso = async () => {
@@ -169,9 +171,9 @@ export default function ReporteDetalleScreen() {
       const feedback = getOperationFeedback(result);
       const motivoLabel = motivoLabelFor(motivoEnProceso, motivoEnProcesoDetalle);
       if (feedback === 'synced') setMotivoNotice(`El reporte ${folio} está en proceso por ${motivoLabel}.`);
-      else Alert.alert('Motivo del proceso', operationFeedbackMessages[feedback]);
+      else showAlert('Motivo del proceso', operationFeedbackMessages[feedback]);
     }
-    catch (error: unknown) { Alert.alert('Error', error instanceof Error ? error.message : 'No se pudo actualizar el motivo'); }
+    catch (error: unknown) { showAlert('Error', error instanceof Error ? error.message : 'No se pudo actualizar el motivo'); }
     finally { setGuardando(false); }
   };
   /** Opens the branded confirm modal; `action` runs only if the user confirms. */
@@ -186,8 +188,8 @@ export default function ReporteDetalleScreen() {
   };
   const handleResolverSupervision = async (confirmaReparacion: boolean) => {
     if (!reporte || pending) return; setGuardando(true);
-    try { const result = await reportesService.resolverSupervision(reporteId, confirmaReparacion, comentario); await sync.refresh(); Alert.alert('Supervisión', operationFeedbackMessages[getOperationFeedback(result)]); setComentario(''); if (getOperationFeedback(result) === 'synced') await cargarReporte(); }
-    catch (error: unknown) { Alert.alert('Error', error instanceof Error ? error.message : 'No se pudo registrar la supervisión'); }
+    try { const result = await reportesService.resolverSupervision(reporteId, confirmaReparacion, comentario); await sync.refresh(); showAlert('Supervisión', operationFeedbackMessages[getOperationFeedback(result)]); setComentario(''); if (getOperationFeedback(result) === 'synced') await cargarReporte(); }
+    catch (error: unknown) { showAlert('Error', error instanceof Error ? error.message : 'No se pudo registrar la supervisión'); }
     finally { setGuardando(false); }
   };
   const handleEvidenciaExitosa = (result: SyncResult) => { void sync.refresh(); if (getOperationFeedback(result) === 'synced') setEvidenceConfirmed(true); if (sync.isOnline) void cargarReporte(); };
@@ -195,6 +197,8 @@ export default function ReporteDetalleScreen() {
   if (!reporte) return <SafeAreaView style={styles.screen}><View style={styles.errorScreen}><SyncStatus {...sync} onRetry={() => { void sync.syncNow(); }} /><Text style={styles.bodyCopy}>No se pudo cargar el reporte. Necesitas conexión para consultar el detalle.</Text><TouchableOpacity style={styles.primaryAction} onPress={() => { void cargarReporte(); }}><Text style={styles.primaryActionText}>Reintentar carga</Text></TouchableOpacity></View></SafeAreaView>;
   if (reporte.estatus === 5 || reporte.estatus === 7) return <SafeAreaView style={styles.screen} edges={['top', 'bottom']}><View style={styles.completeScreen}><View style={styles.completedIcon}><Text style={styles.completedMark}>✓</Text></View><Text style={styles.completedTitle}>{reporte.estatus === 7 ? 'Reporte cerrado' : '¡Reporte completado!'}</Text><Text style={styles.completedCopy}>{reporte.estatus === 7 ? `El reporte ${reporte.folio || `REP-${reporte.id}`} fue cerrado correctamente.` : `El reporte ${reporte.folio || `REP-${reporte.id}`} ha sido marcado como completado con éxito.`}</Text><TouchableOpacity accessibilityRole="button" style={[styles.primaryAction, styles.completeAction]} onPress={() => router.replace('/(tabs)')}><Text style={styles.primaryActionText}>Volver a reportes</Text></TouchableOpacity></View></SafeAreaView>;
   const folio = reporte.folio || `REP-${reporte.id}`; const statusVisual = getReporteStatusVisual(reporte.estatus); const timing = dateTime(reporte.fechaRecibido); const canUpdateEstimate = [2, 3, 4].includes(reporte.estatus); const canSetMotivoProceso = [3, 4].includes(reporte.estatus);
+  const ownCuadrillaId = authService.getCurrentCuadrillaSync()?.id ?? null;
+  const esSupervisora = canValidateSupervision(reporte.idCuadrillaSupervisora, ownCuadrillaId);
   const faltaMotivoProceso = reporte.estatus === 3 && (motivoEnProceso == null || (motivoEnProceso === MOTIVO_EN_PROCESO_OTRO && !motivoEnProcesoDetalle.trim()));
   const faltaMotivoResolucion = motivoResolucion == null || (motivoResolucion === MOTIVO_RESOLUCION_OTRO && !comentario.trim());
   return <SafeAreaView style={styles.screen} edges={['top']}><ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -240,7 +244,7 @@ export default function ReporteDetalleScreen() {
         />
         {reporte.estatus === 4 && <TouchableOpacity accessibilityRole="button" disabled={pending || motivoEnProceso == null || (motivoEnProceso === MOTIVO_EN_PROCESO_OTRO && !motivoEnProcesoDetalle.trim())} onPress={() => openMotivoConfirm(() => { void handleGuardarMotivoProceso(); })} style={[styles.primaryAction, styles.guardarMotivoAction, (pending || motivoEnProceso == null) && styles.disabledAction]}><Text style={styles.primaryActionText}>Guardar motivo</Text></TouchableOpacity>}
       </View>}
-      {reporte.estatus === 6 ? <View style={styles.supervisionCard}><Text style={styles.cardTitle}>Validar supervisión</Text><Text style={styles.muted}>Confirma la reparación o recházala para que vuelva a estar en proceso.</Text><TextInput value={comentario} onChangeText={setComentario} maxLength={1000} multiline placeholder="Observaciones de supervisión (opcional)" placeholderTextColor="#8FAFD9" style={styles.supervisionInput} accessibilityLabel="Observaciones de supervisión" /><View style={styles.supervisionActions}><TouchableOpacity accessibilityRole="button" disabled={pending} onPress={() => { void handleResolverSupervision(false); }} style={[styles.rejectAction, pending && styles.disabledAction]}><Text style={styles.rejectText}>Rechazar y reabrir</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" disabled={pending} onPress={() => { void handleResolverSupervision(true); }} style={[styles.primaryAction, styles.compactAction, pending && styles.disabledAction]}><Text style={styles.primaryActionText}>Confirmar supervisión</Text></TouchableOpacity></View></View> : <>
+      {reporte.estatus === 6 ? (esSupervisora ? <View style={styles.supervisionCard}><Text style={styles.cardTitle}>Validar supervisión</Text><Text style={styles.muted}>Confirma la reparación o recházala para que vuelva a estar en proceso.</Text><TextInput value={comentario} onChangeText={setComentario} maxLength={1000} multiline placeholder="Observaciones de supervisión (opcional)" placeholderTextColor="#8FAFD9" style={styles.supervisionInput} accessibilityLabel="Observaciones de supervisión" /><View style={styles.supervisionActions}><TouchableOpacity accessibilityRole="button" disabled={pending} onPress={() => { void handleResolverSupervision(false); }} style={[styles.rejectAction, pending && styles.disabledAction]}><Text style={styles.rejectText}>Rechazar y reabrir</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" disabled={pending} onPress={() => { void handleResolverSupervision(true); }} style={[styles.primaryAction, styles.compactAction, pending && styles.disabledAction]}><Text style={styles.primaryActionText}>Confirmar supervisión</Text></TouchableOpacity></View></View> : <View style={styles.card}><Text style={styles.cardTitle}>En supervisión</Text><Text style={styles.muted}>Otra cuadrilla está validando la reparación de este reporte.</Text></View>) : <>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={ubicacionActual ? `Ubicación marcada ${ubicacionActual.latitude.toFixed(4)}, ${ubicacionActual.longitude.toFixed(4)}` : 'Marcar ubicación'} accessibilityState={{ disabled: guardando }} disabled={guardando} style={styles.locationButton} onPress={() => { locationRequestedRef.current = true; void obtenerUbicacionActual(); }}><Ionicons name="location-outline" size={22} color="#2200FF" /><Text style={styles.locationButtonText}>Marcar ubicación</Text></TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cómo llegar al reporte" style={styles.locationButton} onPress={() => { void Linking.openURL(buildDirectionsUrl(reporte.latitud, reporte.longitud, Platform.OS)); }}><Ionicons name="navigate-outline" size={22} color="#2200FF" /><Text style={styles.locationButtonText}>Cómo llegar</Text></TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: pending || !getAllowedNextStatuses(reporte.estatus).length || faltaMotivoProceso }} disabled={pending || !getAllowedNextStatuses(reporte.estatus).length || faltaMotivoProceso} style={[styles.primaryAction, (pending || !getAllowedNextStatuses(reporte.estatus).length || faltaMotivoProceso) && styles.disabledAction]} onPress={() => {

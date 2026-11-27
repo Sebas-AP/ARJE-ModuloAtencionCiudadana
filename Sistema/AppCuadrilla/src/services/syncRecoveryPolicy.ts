@@ -25,16 +25,28 @@ function descriptionFor(operation: OperationForRecovery): string {
   }
 }
 
+function friendlyError(lastError?: string): string {
+  if (lastError && /^API Error 403\b/.test(lastError)) {
+    return 'No tienes permiso para realizar esta operación.';
+  }
+  return lastError || 'El servidor rechazó esta operación. Descártala antes de registrar un nuevo cambio.';
+}
+
 export function getTerminalOperationDetails(operations: readonly OperationForRecovery[]): TerminalOperationDetail[] {
   return operations
     .filter((operation) => operation.terminal)
     .map((operation) => ({
       id: operation.id,
       description: descriptionFor(operation),
-      error: operation.lastError ?? 'El servidor rechazó esta operación. Descártala antes de registrar un nuevo cambio.',
+      error: friendlyError(operation.lastError),
     }));
 }
 
 export function getRecoverableOperationCount(operations: readonly OperationForRecovery[]): number {
   return operations.filter((operation) => !operation.terminal).length;
+}
+
+/** Only an expired session (401) should prompt a re-login; a 403 is a permission denial, not an auth problem. */
+export function requiresReauthentication(operations: readonly Pick<OperationForRecovery, 'lastError'>[]): boolean {
+  return operations.some((operation) => /^API Error 401\b/.test(operation.lastError ?? ''));
 }

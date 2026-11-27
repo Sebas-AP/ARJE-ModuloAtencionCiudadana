@@ -3,7 +3,7 @@ import { subscribeToConnectivity } from '../services/connectivityService';
 import { discardFieldOperation, fieldOperationQueue, syncFieldOperations } from '../services/fieldOperationsService';
 import type { QueuedOperation } from '../services/offlineQueue';
 import type { SyncResult } from '../services/syncService';
-import { getRecoverableOperationCount, getTerminalOperationDetails } from '../services/syncRecoveryPolicy';
+import { getRecoverableOperationCount, getTerminalOperationDetails, requiresReauthentication } from '../services/syncRecoveryPolicy';
 
 export function useFieldSync() {
   const [operations, setOperations] = useState<QueuedOperation[]>([]);
@@ -83,6 +83,6 @@ export function useFieldSync() {
     failedCount: operations.filter((operation) => operation.terminal).length,
     terminalOperations: getTerminalOperationDetails(operations),
     recoverableCount: getRecoverableOperationCount(operations),
-    requiresAuthentication: operations.some((operation) => /^API Error (401|403)\b/.test(operation.lastError ?? '')),
+    requiresAuthentication: requiresReauthentication(operations),
   };
 }

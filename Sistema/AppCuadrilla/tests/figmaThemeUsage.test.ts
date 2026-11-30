@@ -72,11 +72,12 @@ test('detail, resolution and completion use the Figma mobile proportions while k
   assert.match(detail, /styles\.completeAction/);
 });
 
-test('the audio overlay uses the Figma modal frame while clearly avoiding a fake recording state', () => {
+test('the audio overlay records and transcribes on-device instead of showing a placeholder', () => {
   const source = readFileSync(resolve(root, 'src/components/EvidenciaUploader.tsx'), 'utf8');
-  assert.match(source, /width: 332, height: 467/);
-  assert.match(source, /width: 284, height: 229/);
-  assert.match(source, /No hay grabación/);
-  assert.match(source, /no puede capturar ni adjuntar audio/);
-  assert.doesNotMatch(source, />Grabando \. \. \.</);
+  assert.match(source, /expo-speech-recognition/);
+  assert.match(source, /ExpoSpeechRecognitionModule/);
+  assert.match(source, /useSpeechRecognitionEvent/);
+  assert.doesNotMatch(source, /Audio no disponible/);
+  assert.doesNotMatch(source, /no puede capturar ni adjuntar audio/);
+  assert.match(source, /subirEvidenciaAudio/);
 });

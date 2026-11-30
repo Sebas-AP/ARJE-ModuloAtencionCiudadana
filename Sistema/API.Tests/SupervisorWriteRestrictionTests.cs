@@ -155,9 +155,9 @@ public class SupervisorWriteRestrictionTests : IAsyncLifetime
             Task.FromResult(new ArchivoValidacionResult { EsValido = true });
         public Task<ArchivoGuardadoResult> GuardarArchivo(string contenedor, IFormFile archivo) =>
             Task.FromResult(new ArchivoGuardadoResult { Exitoso = true, Url = "/test/evidencia.jpg" });
-        public Task<ArchivoGuardadoResult> EditarArchivo(string contenedor, IFormFile archivo, string rutaArchivoActual) =>
+        public Task<ArchivoGuardadoResult> EditarArchivo(string contenedor, IFormFile archivo, string? rutaArchivoActual) =>
             Task.FromResult(new ArchivoGuardadoResult { Exitoso = true, Url = "/test/evidencia-editada.jpg" });
-        public Task BorrarArchivo(string contenedor, string rutaArchivo) => Task.CompletedTask;
+        public Task BorrarArchivo(string contenedor, string? rutaArchivo) => Task.CompletedTask;
     }
 
     public async Task DisposeAsync()

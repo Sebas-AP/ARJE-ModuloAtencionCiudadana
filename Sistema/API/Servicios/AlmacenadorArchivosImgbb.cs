@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using System.Text.Json;
 
 namespace ARJE.Api.Servicios;
@@ -7,13 +8,15 @@ namespace ARJE.Api.Servicios;
 public class AlmacenadorArchivosImgbb : IAlmacenadorArchivos
 {
     private readonly HttpClient _httpClient;
+    private readonly ILogger<AlmacenadorArchivosImgbb> _logger;
     private readonly string _apiKey;
     private readonly long _maxFileSizeBytes = 10 * 1024 * 1024;
     private readonly string[] _allowedMimeTypes = { "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif" };
 
-    public AlmacenadorArchivosImgbb(IHttpClientFactory httpClientFactory, IConfiguration configuration)
+    public AlmacenadorArchivosImgbb(IHttpClientFactory httpClientFactory, IConfiguration configuration, ILogger<AlmacenadorArchivosImgbb> logger)
     {
         _httpClient = httpClientFactory.CreateClient();
+        _logger = logger;
         _apiKey = configuration["Imgbb:ApiKey"] ?? "a7e8cb9da6b9b8e9c2d2648a572a362e";
 
         var maxSizeConfig = configuration["MaxFileSizeMB"];
@@ -90,7 +93,7 @@ public class AlmacenadorArchivosImgbb : IAlmacenadorArchivos
 
             if (result?.Data?.Url != null)
             {
-                return new ArchivoGuardadoResult { Exitoso = true, Url = result.Data.Url };
+                return new ArchivoGuardadoResult { Exitoso = true, Url = result.Data.Url, DeleteUrl = result.Data.DeleteUrl };
             }
 
             return new ArchivoGuardadoResult { Exitoso = false, ErrorMessage = "No se pudo obtener la URL de la imagen subida" };
@@ -101,7 +104,7 @@ public class AlmacenadorArchivosImgbb : IAlmacenadorArchivos
         }
     }
 
-    public async Task<ArchivoGuardadoResult> EditarArchivo(string contenedor, IFormFile archivo, string rutaArchivoActual)
+    public async Task<ArchivoGuardadoResult> EditarArchivo(string contenedor, IFormFile archivo, string? rutaArchivoActual)
     {
         if (!string.IsNullOrEmpty(rutaArchivoActual))
         {
@@ -111,9 +114,30 @@ public class AlmacenadorArchivosImgbb : IAlmacenadorArchivos
         return await GuardarArchivo(contenedor, archivo);
     }
 
-    public Task BorrarArchivo(string contenedor, string rutaArchivo)
+    public async Task BorrarArchivo(string contenedor, string? rutaArchivo)
     {
-        return Task.CompletedTask;
+        // rutaArchivo debe ser el delete_url que imgbb devolvió al subir (ArchivoGuardadoResult.DeleteUrl).
+        // Evidencias subidas antes de que esto se empezara a persistir no tienen delete_url recuperable:
+        // imgbb no expone otra forma de borrar por id o por API key, así que para esas no hay nada que hacer.
+        if (string.IsNullOrWhiteSpace(rutaArchivo))
+        {
+            return;
+        }
+
+        try
+        {
+            var response = await _httpClient.GetAsync(rutaArchivo);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("No se pudo confirmar el borrado en imgbb de {RutaArchivo}: {StatusCode}", rutaArchivo, response.StatusCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            // Best-effort: la delete_url de imgbb no siempre acepta un GET simple y no hay forma de reintentar
+            // más tarde (no es recuperable). No debe bloquear el borrado del registro en nuestra BD.
+            _logger.LogWarning(ex, "Error al intentar borrar el archivo en imgbb ({RutaArchivo})", rutaArchivo);
+        }
     }
 
     private class ImgbbResponse

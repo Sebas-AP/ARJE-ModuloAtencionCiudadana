@@ -6,6 +6,7 @@ import {
   guardarComentariosResolucion,
   getAuthToken,
   subirEvidencia,
+  subirEvidenciaAudio,
   resolverSupervision,
   updateAvailability,
 } from './api';
@@ -63,6 +64,8 @@ export const syncFieldOperations = () => syncPendingOperations({
     await appendEvidenceToFormData(formData, uri, name, mimeType);
     return subirEvidencia(reportId, formData, await captureOperationSession(ownerCuadrillaId));
   },
+  sendEvidenceAudio: async ({ reportId, texto, ownerCuadrillaId }) =>
+    subirEvidenciaAudio(reportId, texto, await captureOperationSession(ownerCuadrillaId)),
   sendAvailability: async ({ availability, targetCuadrillaId, ownerCuadrillaId }) =>
     updateAvailability(targetCuadrillaId, availability, await captureOperationSession(ownerCuadrillaId)),
 });
@@ -116,6 +119,11 @@ export async function queueEvidence(reportId: number, uri: string, name: string,
     await removePersistedEvidence(durableUri);
     throw error;
   }
+  return syncFieldOperations();
+}
+
+export async function queueEvidenceAudio(reportId: number, texto: string) {
+  await fieldOperationQueue.enqueue({ kind: 'evidenceAudio', reportId, texto });
   return syncFieldOperations();
 }
 

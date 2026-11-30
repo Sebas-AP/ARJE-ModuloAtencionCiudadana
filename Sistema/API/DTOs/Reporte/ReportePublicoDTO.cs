@@ -25,6 +25,7 @@ public class EvidenciaPublicoDTO
     public int Id { get; set; }
     public TipoEvidencia Tipo { get; set; }
     public string ArchivoUrl { get; set; } = string.Empty;
+    public string? Transcripcion { get; set; }
     public DateTime FechaCaptura { get; set; }
 }
 

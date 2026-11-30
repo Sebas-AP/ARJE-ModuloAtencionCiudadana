@@ -102,7 +102,7 @@ En el Panel de Administración (`MapView.tsx`), la opción «Mostrar ruta» dibu
 - La cola no identifica a la cuenta propietaria de cada operación. Se debe definir y validar una política antes de usar cuentas distintas en un dispositivo compartido.
 - No se ha ejecutado la secuencia completa en un dispositivo físico ni en emulador. Quedan por comprobar permisos, cámara/galería, GPS en segundo plano, acceso a archivos tras reinicio y presentación de los estados de sincronización.
 - **Evidencias en web**: en la versión web, las imágenes se almacenan en IndexedDB vía `webImageStorage.ts` para persistencia tras recargar; en nativo se usa `expo-file-system` con copia a `FileSystem.documentDirectory`.
-- **Evidencias de audio**: el botón «Grabar audio» muestra «No disponible» (pendiente de implementación).
+- **Evidencias de audio**: el botón «Grabar audio» transcribe la voz a texto en el propio dispositivo (`expo-speech-recognition`) y solo envía el texto al backend como una `Evidencia` de tipo `Audio` (sin archivo). Requiere development build (no funciona en Expo Go) y no se ha validado aún en dispositivo físico.
 - **Validación GPS en segundo plano**: pendiente de validar en dispositivo físico el funcionamiento continuo, consumo de batería y precisión.
 - **MapTiler y dispositivo físico**: pendiente validar la restricción de key por `User-Agent`, el mapa nativo en dispositivo y el comportamiento con red intermitente.
 

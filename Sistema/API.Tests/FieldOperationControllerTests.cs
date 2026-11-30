@@ -439,6 +439,41 @@ public class FieldOperationControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task EvidenceAudio_rejects_foreign_cuadrilla_without_creating_evidence()
+    {
+        var report = await AddReport(EstatusReporte.EnProceso);
+        var result = await Reports("2").PostEvidenciaAudio(report.Id, new EvidenciaAudioCreacionDTO { Texto = "Se revisó la fuga." });
+        Assert.IsType<ForbidResult>(result.Result);
+        Assert.Empty(await context.Evidencias.ToListAsync());
+    }
+
+    [Fact]
+    public async Task EvidenceAudio_rejects_empty_transcription()
+    {
+        var report = await AddReport(EstatusReporte.EnProceso);
+        var result = await Reports().PostEvidenciaAudio(report.Id, new EvidenciaAudioCreacionDTO { Texto = "   " });
+        Assert.IsType<BadRequestObjectResult>(result.Result);
+        Assert.Empty(await context.Evidencias.ToListAsync());
+    }
+
+    [Fact]
+    public async Task EvidenceAudio_persists_transcription_without_a_file_and_without_satisfying_resolution()
+    {
+        var report = await AddReport(EstatusReporte.EnProceso);
+        Assert.IsType<CreatedAtRouteResult>((await Reports().PostEvidenciaAudio(report.Id, new EvidenciaAudioCreacionDTO { Texto = "  Se revisó la fuga.  " })).Result);
+
+        var evidencia = Assert.Single(await context.Evidencias.ToListAsync());
+        Assert.Equal(TipoEvidencia.Audio, evidencia.Tipo);
+        Assert.Equal("Se revisó la fuga.", evidencia.Transcripcion);
+        Assert.Equal(string.Empty, evidencia.Archivo);
+
+        // Una evidencia de audio no debe habilitar el cierre del reporte: sigue exigiendo evidencia de Resolucion.
+        context.ChangeTracker.Clear();
+        var completion = await Reports().PutEstatus(report.Id, EstatusReporte.Completado);
+        Assert.IsType<BadRequestObjectResult>(completion);
+    }
+
+    [Fact]
     public async Task Availability_rejects_foreign_cuadrilla()
     {
         var controller = Authenticate(new CuadrillasController(context, mapper, cache, null!), "2");
@@ -548,9 +583,9 @@ public class FieldOperationControllerTests : IDisposable
             Task.FromResult(new ArchivoValidacionResult { EsValido = true });
         public Task<ArchivoGuardadoResult> GuardarArchivo(string contenedor, IFormFile archivo) => 
             Task.FromResult(new ArchivoGuardadoResult { Exitoso = true, Url = "/evidencias/resolution.jpg" });
-        public Task<ArchivoGuardadoResult> EditarArchivo(string contenedor, IFormFile archivo, string rutaArchivoActual) => 
+        public Task<ArchivoGuardadoResult> EditarArchivo(string contenedor, IFormFile archivo, string? rutaArchivoActual) => 
             Task.FromResult(new ArchivoGuardadoResult { Exitoso = true, Url = "/evidencias/resolution-editada.jpg" });
-        public Task BorrarArchivo(string contenedor, string rutaArchivo) => Task.CompletedTask;
+        public Task BorrarArchivo(string contenedor, string? rutaArchivo) => Task.CompletedTask;
     }
 
     private sealed class TransactionSpy : DbTransactionInterceptor

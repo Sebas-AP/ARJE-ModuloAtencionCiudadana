@@ -9,5 +9,6 @@ public class EvidenciaDTO
     public TipoEvidencia Tipo { get; set; }
     public string Archivo { get; set; } = string.Empty;
     public string ArchivoUrl { get; set; } = string.Empty;
+    public string? Transcripcion { get; set; }
     public DateTime FechaCaptura { get; set; }
 }

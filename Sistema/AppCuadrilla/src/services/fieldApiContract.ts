@@ -17,6 +17,7 @@ export const fieldApiPaths = {
   misReportes: '/cuadrillas/me/reportes',
   estatus: (idReporte: number) => `/reportes/${idReporte}/estatus`,
   evidencias: (idReporte: number) => `/reportes/${idReporte}/evidencias`,
+  evidenciaAudio: (idReporte: number) => `/reportes/${idReporte}/evidencias/audio`,
   ubicaciones: (idReporte: number) => `/reportes/${idReporte}/ubicaciones`,
   disponibilidad: (idCuadrilla: number) => `/cuadrillas/${idCuadrilla}/disponibilidad`,
   tiempoEstimado: (idReporte: number) => `/reportes/${idReporte}/tiempo-estimado`,

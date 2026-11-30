@@ -23,7 +23,9 @@ public enum EstatusReporte
 public enum TipoEvidencia
 {
     Inicial = 1,
-    Resolucion = 2
+    Resolucion = 2,
+    // Nota de voz de la cuadrilla transcrita en el dispositivo; no tiene Archivo, solo Transcripcion.
+    Audio = 3
 }
 
 public enum EstatusCuadrilla

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using AutoMapper;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using ARJE.Api.Entidades;
 using ARJE.Api.DTOs.Reporte;
@@ -456,6 +457,7 @@ public class ReportesController : ControllerBase
         if (dto.TiempoEstimado.HasValue)
         {
             reporte.TiempoEstimado = dto.TiempoEstimado.Value;
+            reporte.TiempoEstimadoUnidad = dto.Unidad ?? UnidadTiempoEstimado.Horas;
         }
 
         cuadrilla.EstatusDisponibilidad = EstatusCuadrilla.Ocupada;
@@ -784,6 +786,7 @@ public class ReportesController : ControllerBase
             IdReporte = id,
             Tipo = creacionDTO.Tipo,
             Archivo = resultadoGuardado.Url!,
+            DeleteUrl = resultadoGuardado.DeleteUrl,
             FechaCaptura = DateTime.UtcNow
         };
 
@@ -801,9 +804,45 @@ public class ReportesController : ControllerBase
         catch
         {
             // Rollback: borrar archivo si falla la BD
-            await _almacenadorArchivos.BorrarArchivo(ContenedorEvidencias, resultadoGuardado.Url!);
+            await _almacenadorArchivos.BorrarArchivo(ContenedorEvidencias, resultadoGuardado.DeleteUrl ?? resultadoGuardado.Url!);
             throw;
         }
+    }
+
+    [HttpPost("{id:int}/evidencias/audio")]
+    [Authorize(Roles = "Administrador,Cuadrilla")]
+    public async Task<ActionResult<EvidenciaDTO>> PostEvidenciaAudio(int id, [FromBody] EvidenciaAudioCreacionDTO dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Texto))
+        {
+            return BadRequest(new { mensaje = "La transcripción no puede estar vacía." });
+        }
+
+        var reporte = await _context.Reportes.FindAsync(id);
+        if (reporte == null)
+        {
+            return NotFound();
+        }
+
+        if (_fieldOperationPolicy.IsCuadrilla(User) && !_fieldOperationPolicy.CanAccessAssignedReport(reporte, User))
+        {
+            return Forbid();
+        }
+
+        var evidencia = new Evidencia
+        {
+            IdReporte = id,
+            Tipo = TipoEvidencia.Audio,
+            Transcripcion = dto.Texto.Trim(),
+            FechaCaptura = DateTime.UtcNow
+        };
+
+        _context.Add(evidencia);
+        await _context.SaveChangesAsync();
+        await _outputCacheStore.EvictByTagAsync("reportes", default);
+
+        var resultado = _mapper.Map<EvidenciaDTO>(evidencia);
+        return CreatedAtRoute("ObtenerReporte", new { id = reporte.Id }, resultado);
     }
 
     [HttpPost("{id:int}/evidencias/ciudadano")]
@@ -850,6 +889,7 @@ public class ReportesController : ControllerBase
             IdReporte = id,
             Tipo = creacionDTO.Tipo,
             Archivo = resultadoGuardado.Url!,
+            DeleteUrl = resultadoGuardado.DeleteUrl,
             FechaCaptura = DateTime.UtcNow
         };
 
@@ -865,7 +905,7 @@ public class ReportesController : ControllerBase
         catch
         {
             // Rollback: borrar archivo si falla la BD
-            await _almacenadorArchivos.BorrarArchivo(ContenedorEvidencias, resultadoGuardado.Url!);
+            await _almacenadorArchivos.BorrarArchivo(ContenedorEvidencias, resultadoGuardado.DeleteUrl ?? resultadoGuardado.Url!);
             throw;
         }
     }
@@ -937,7 +977,7 @@ public class ReportesController : ControllerBase
 
         foreach (var evidencia in reporte.Evidencias)
         {
-            await _almacenadorArchivos.BorrarArchivo(ContenedorEvidencias, evidencia.Archivo);
+            await _almacenadorArchivos.BorrarArchivo(ContenedorEvidencias, evidencia.DeleteUrl ?? evidencia.Archivo);
         }
 
         _context.Remove(reporte);
@@ -961,10 +1001,17 @@ public class ActualizarCategoriaDTO
     public string? Razonamiento { get; set; }
 }
 
+public class EvidenciaAudioCreacionDTO
+{
+    [StringLength(2000)]
+    public string Texto { get; set; } = string.Empty;
+}
+
 public class AsignarCuadrillaDTO
 {
     public int IdCuadrilla { get; set; }
     public decimal? TiempoEstimado { get; set; }
+    public UnidadTiempoEstimado? Unidad { get; set; }
 }
 
 public class ProgramarSupervisionDTO

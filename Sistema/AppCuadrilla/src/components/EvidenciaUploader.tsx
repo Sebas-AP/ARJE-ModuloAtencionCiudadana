@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator, Platform, Modal, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator, Platform, Modal, TextInput, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
+import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { showAlert } from '../utils/alert';
 import { reportesService } from '../services/reportesService';
 import { getOperationFeedback, operationFeedbackMessages } from '../services/fieldUiPolicy';
@@ -23,9 +24,67 @@ export const EvidenciaUploader: React.FC<EvidenciaUploaderProps> = ({
   const [imagen, setImagen] = useState<string | null>(null);
   const [archivo, setArchivo] = useState<{ name: string; mimeType: string } | null>(null);
   const [subiendo, setSubiendo] = useState(false);
-  const [showAudioNotice, setShowAudioNotice] = useState(false);
+  const [showAudioModal, setShowAudioModal] = useState(false);
+  const [grabando, setGrabando] = useState(false);
+  const [transcripcion, setTranscripcion] = useState('');
   const { width, height } = useWindowDimensions();
   const modalScale = fitArtboard(width, height);
+
+  useSpeechRecognitionEvent('result', (event) => {
+    const texto = event.results[0]?.transcript;
+    if (texto) setTranscripcion(texto);
+  });
+  useSpeechRecognitionEvent('end', () => setGrabando(false));
+  useSpeechRecognitionEvent('error', (event) => {
+    setGrabando(false);
+    if (event.error !== 'no-speech') {
+      showAlert('Error de reconocimiento de voz', event.message || 'No se pudo transcribir el audio.');
+    }
+  });
+
+  const abrirGrabadora = () => {
+    setTranscripcion('');
+    setShowAudioModal(true);
+  };
+
+  const alternarGrabacion = async () => {
+    if (grabando) {
+      ExpoSpeechRecognitionModule.stop();
+      return;
+    }
+    const permiso = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    if (!permiso.granted) {
+      showAlert('Permiso denegado', 'Se necesita acceso al micrófono y al reconocimiento de voz para grabar notas de audio');
+      return;
+    }
+    setGrabando(true);
+    ExpoSpeechRecognitionModule.start({ lang: 'es-MX', interimResults: true, continuous: false });
+  };
+
+  const guardarTranscripcion = async () => {
+    const texto = transcripcion.trim();
+    if (!texto || subiendo || disabled) return;
+
+    setSubiendo(true);
+    try {
+      const result = await reportesService.subirEvidenciaAudio(idReporte, texto);
+      showAlert('Evidencia', operationFeedbackMessages[getOperationFeedback(result)]);
+      setShowAudioModal(false);
+      setTranscripcion('');
+      onSuccess?.(result);
+    } catch (error: unknown) {
+      console.error('Error subiendo transcripción de audio:', error);
+      showAlert('Error', error instanceof Error ? error.message : 'No se pudo guardar la nota de audio');
+    } finally {
+      setSubiendo(false);
+    }
+  };
+
+  const cerrarGrabadora = () => {
+    if (grabando) ExpoSpeechRecognitionModule.abort();
+    setGrabando(false);
+    setShowAudioModal(false);
+  };
 
   const aplicarSeleccion = (asset: ImagePicker.ImagePickerAsset) => {
     const extension = (asset.mimeType?.split('/')[1] ?? asset.fileName?.split('.').pop() ?? 'jpg').toLowerCase();
@@ -116,7 +175,7 @@ export const EvidenciaUploader: React.FC<EvidenciaUploaderProps> = ({
     <View style={styles.container}>
       {!imagen ? (
         <View style={styles.buttonRow}>
-          <TouchableOpacity accessibilityRole="button" style={styles.actionButton} onPress={() => setShowAudioNotice(true)} disabled={disabled || subiendo}>
+          <TouchableOpacity accessibilityRole="button" style={styles.actionButton} onPress={abrirGrabadora} disabled={disabled || subiendo}>
             <View style={styles.actionIcon}><Ionicons name="mic-outline" size={20} color="#FFF" /></View><Text style={styles.buttonText}>Grabar audio</Text>
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" style={styles.actionButton} onPress={agregarEvidencia} disabled={disabled || subiendo}>
@@ -149,19 +208,43 @@ export const EvidenciaUploader: React.FC<EvidenciaUploaderProps> = ({
       )}
 
       {imagen ? <Text style={styles.hint}>La evidencia se guardará en el dispositivo y se enviará al servidor cuando se pueda sincronizar.</Text> : null}
-      <Modal visible={showAudioNotice} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setShowAudioNotice(false)}>
+      <Modal visible={showAudioModal} transparent animationType="fade" statusBarTranslucent onRequestClose={cerrarGrabadora}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.audioCard, { transform: [{ scale: modalScale }] }]} accessibilityViewIsModal>
             <View style={styles.audioHeader}>
-              <View style={styles.audioHeaderTitle}><View style={styles.audioDot} /><Text style={styles.audioTitle}>Audio no disponible</Text></View>
-              <View style={styles.audioUnavailable}><View style={styles.audioUnavailableDot} /><Text style={styles.audioUnavailableText}>No disponible</Text></View>
+              <View style={styles.audioHeaderTitle}><View style={[styles.audioDot, grabando && styles.audioDotActive]} /><Text style={styles.audioTitle}>Nota de audio</Text></View>
             </View>
             <LinearGradient colors={['#2200FF', '#0184FF']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.audioHero}>
-              <View style={styles.audioIconCircle}><Ionicons name="mic-off-outline" size={28} color="#FFF" /></View>
-              <View style={styles.audioHeroCopy}><Text style={styles.audioHeroTitle}>No hay grabación</Text><Text style={styles.audioHeroText}>Esta versión aún no puede capturar ni adjuntar audio al reporte.</Text></View>
+              <TouchableOpacity accessibilityRole="button" style={styles.audioIconCircle} onPress={() => { void alternarGrabacion(); }}>
+                <Ionicons name={grabando ? 'stop' : 'mic-outline'} size={28} color="#FFF" />
+              </TouchableOpacity>
+              <View style={styles.audioHeroCopy}>
+                <Text style={styles.audioHeroTitle}>{grabando ? 'Grabando...' : 'Toca para grabar'}</Text>
+                <Text style={styles.audioHeroText}>Habla con claridad; el texto transcrito aparecerá abajo y podrás corregirlo antes de guardar.</Text>
+              </View>
             </LinearGradient>
-            <View style={styles.audioFooter}><View style={styles.audioFooterLeft}><Ionicons name="mic-off-outline" size={24} color="#00D4EB" /><Text style={styles.audioFooterText}>Audio inactivo</Text></View><Text style={styles.audioDuration}>—</Text></View>
-            <TouchableOpacity accessibilityRole="button" style={styles.audioClose} onPress={() => setShowAudioNotice(false)}><Text style={styles.audioCloseText}>Entendido</Text></TouchableOpacity>
+            <TextInput
+              style={styles.audioTranscriptInput}
+              value={transcripcion}
+              onChangeText={setTranscripcion}
+              placeholder="La transcripción aparecerá aquí..."
+              placeholderTextColor="#94A3B8"
+              multiline
+              editable={!grabando}
+            />
+            <View style={styles.audioActions}>
+              <TouchableOpacity accessibilityRole="button" style={styles.audioCancel} onPress={cerrarGrabadora} disabled={subiendo}>
+                <Text style={styles.audioCancelText}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.audioSave, (!transcripcion.trim() || subiendo) && styles.audioSaveDisabled]}
+                onPress={guardarTranscripcion}
+                disabled={!transcripcion.trim() || subiendo}
+              >
+                {subiendo ? <ActivityIndicator size="small" color="#FFF" /> : <Text style={styles.audioSaveText}>Guardar</Text>}
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -247,23 +330,34 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
-  audioCard: { width: 332, height: 467, padding: 24, borderWidth: 1, borderColor: '#E7F3FF', borderRadius: 28, backgroundColor: '#FFF', shadowColor: '#000', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.08, shadowRadius: 20, elevation: 12, justifyContent: 'space-between' },
-  audioHeader: { width: 284, height: 26, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  audioCard: { width: 332, padding: 24, gap: 18, borderWidth: 1, borderColor: '#E7F3FF', borderRadius: 28, backgroundColor: '#FFF', shadowColor: '#000', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.08, shadowRadius: 20, elevation: 12 },
+  audioHeader: { width: 284, height: 26, flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center' },
   audioHeaderTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  audioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#00D4EB' },
+  audioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#94A3B8' },
+  audioDotActive: { backgroundColor: '#EF4444' },
   audioTitle: { color: '#015FEB', fontFamily: 'InriaSans_700Bold', fontSize: 13 },
-  audioUnavailable: { height: 26, borderRadius: 999, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#F1F5F9' },
-  audioUnavailableDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#94A3B8' },
-  audioUnavailableText: { color: '#64748B', fontFamily: 'InriaSans_700Bold', fontSize: 10 },
-  audioHero: { width: 284, height: 229, borderRadius: 24, padding: 24, alignItems: 'center', justifyContent: 'center', gap: 16 },
-  audioIconCircle: { width: 88, height: 88, borderRadius: 44, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
+  audioHero: { width: 284, height: 180, borderRadius: 24, padding: 24, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  audioIconCircle: { width: 72, height: 72, borderRadius: 36, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
   audioHeroCopy: { width: 236, alignItems: 'center', gap: 6 },
-  audioHeroTitle: { color: '#FFF', fontFamily: 'InriaSans_700Bold', fontSize: 22, lineHeight: 29, textAlign: 'center' },
-  audioHeroText: { color: 'rgba(255,255,255,0.8)', fontFamily: 'InriaSans_400Regular', fontSize: 14, lineHeight: 20, textAlign: 'center' },
-  audioFooter: { width: 284, height: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  audioFooterLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  audioFooterText: { color: '#015FEB', fontFamily: 'InriaSans_700Bold', fontSize: 13 },
-  audioDuration: { color: '#7A8699', fontFamily: 'InriaSans_400Regular', fontSize: 13 },
-  audioClose: { width: 272, height: 58, alignSelf: 'center', borderRadius: 24, backgroundColor: '#0184FF', alignItems: 'center', justifyContent: 'center', shadowColor: '#0184FF', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.2, shadowRadius: 12, elevation: 4 },
-  audioCloseText: { color: '#FFF', fontFamily: 'InriaSans_700Bold', fontSize: 18, lineHeight: 22 },
+  audioHeroTitle: { color: '#FFF', fontFamily: 'InriaSans_700Bold', fontSize: 20, lineHeight: 26, textAlign: 'center' },
+  audioHeroText: { color: 'rgba(255,255,255,0.8)', fontFamily: 'InriaSans_400Regular', fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  audioTranscriptInput: {
+    width: 284,
+    minHeight: 110,
+    maxHeight: 140,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+    padding: 12,
+    fontSize: 14,
+    color: '#1E293B',
+    textAlignVertical: 'top',
+  },
+  audioActions: { width: 284, flexDirection: 'row', gap: 10 },
+  audioCancel: { flex: 1, paddingVertical: 14, borderRadius: 16, borderWidth: 1, borderColor: '#CBD5E1', alignItems: 'center', justifyContent: 'center' },
+  audioCancelText: { color: '#475569', fontFamily: 'InriaSans_700Bold', fontSize: 14 },
+  audioSave: { flex: 1, paddingVertical: 14, borderRadius: 16, backgroundColor: '#0184FF', alignItems: 'center', justifyContent: 'center' },
+  audioSaveDisabled: { backgroundColor: '#93C5FD' },
+  audioSaveText: { color: '#FFF', fontFamily: 'InriaSans_700Bold', fontSize: 14 },
 });

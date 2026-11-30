@@ -8,6 +8,7 @@ type ResolutionCommentOperation = Extract<QueuedOperation, { kind: 'resolutionCo
 type InProcessReasonOperation = Extract<QueuedOperation, { kind: 'inProcessReason' }>;
 type SupervisionResultOperation = Extract<QueuedOperation, { kind: 'supervisionResult' }>;
 type EvidenceOperation = Extract<QueuedOperation, { kind: 'evidence' }>;
+type EvidenceAudioOperation = Extract<QueuedOperation, { kind: 'evidenceAudio' }>;
 type AvailabilityOperation = Extract<QueuedOperation, { kind: 'availability' }>;
 
 export interface LocationBatch {
@@ -37,6 +38,7 @@ export interface SyncDependencies {
   sendInProcessReason(operation: InProcessReasonOperation): Promise<unknown>;
   sendSupervisionResult(operation: SupervisionResultOperation): Promise<unknown>;
   sendEvidence(operation: EvidenceOperation): Promise<unknown>;
+  sendEvidenceAudio(operation: EvidenceAudioOperation): Promise<unknown>;
   sendAvailability(operation: AvailabilityOperation): Promise<unknown>;
 }
 
@@ -119,6 +121,9 @@ async function sendGroup(group: QueuedOperation[], dependencies: SyncDependencie
       return;
     case 'evidence':
       await dependencies.sendEvidence(first);
+      return;
+    case 'evidenceAudio':
+      await dependencies.sendEvidenceAudio(first);
       return;
     case 'availability':
       await dependencies.sendAvailability(first);

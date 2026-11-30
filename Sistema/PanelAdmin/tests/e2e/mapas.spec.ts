@@ -141,23 +141,38 @@ function eventPosition(): Posicion {
   };
 }
 
-async function preparePage(page: Page, tileFailureBudget = 0): Promise<{ getSocket: () => WebSocketRoute | null }> {
+async function preparePage(
+  page: Page,
+  tileFailureBudget = 0,
+  rol: 'Administrador' | 'Supervisor' = 'Administrador',
+): Promise<{ getSocket: () => WebSocketRoute | null }> {
   let socket: WebSocketRoute | null = null;
   let remainingTileFailures = tileFailureBudget;
   const snapshot = buildSnapshot();
 
-  await page.addInitScript(() => {
+  await page.addInitScript((rolInyectado) => {
     localStorage.setItem('arje_admin_token', 'e2e-token');
     localStorage.setItem('arje_admin_user', JSON.stringify({
       id: 1,
-      nombre: 'Administrador E2E',
-      usuario: 'admin',
-      rol: 'Administrador',
+      nombre: rolInyectado === 'Supervisor' ? 'Supervisor E2E' : 'Administrador E2E',
+      usuario: rolInyectado === 'Supervisor' ? 'supervisor' : 'admin',
+      rol: rolInyectado,
       activo: true,
     }));
-  });
+  }, rol);
 
   await page.route('**/api/reportes**', async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    const detalleMatch = pathname.match(/\/api\/reportes\/(\d+)$/);
+    if (detalleMatch) {
+      const reporte = REPORTES.find((r) => r.id === Number(detalleMatch[1]));
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ...reporte, evidencias: [], seguimientosUbicacion: [] }),
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -279,6 +294,19 @@ test('selecciona, filtra, centra y actualiza ubicaciones recientes sin evento nu
   await crewEvento.dispatchEvent('click');
   await expect(page.getByText('Ubicación reciente')).toBeVisible();
   await expect(page.getByText(/Reporte: REP-103/)).toBeVisible();
+});
+
+test('el Supervisor puede abrir el seguimiento detallado de un reporte desde el mapa', async ({ page }) => {
+  await preparePage(page, 0, 'Supervisor');
+  await openMap(page);
+
+  await page.locator('[data-report-id="102"]').click();
+  await page.getByRole('button', { name: 'Ver Seguimiento', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'REP-102' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ver Seguimiento Detallado' }).click();
+  await expect(page.getByRole('heading', { name: 'Seguimiento Detallado de Reporte' })).toBeVisible();
+  await expect(page.getByText('Folio: REP-102')).toBeVisible();
 });
 
 test('recupera la carga de tiles desde el aviso visible', async ({ page }) => {

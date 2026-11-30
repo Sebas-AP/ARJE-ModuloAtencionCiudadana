@@ -189,14 +189,16 @@ export function App() {
   // Acciones en Reportes
   const handleAsignarConfirm = async (
     idCuadrilla: number,
-    tiempoEstimadoMinutos?: number,
+    tiempoEstimado?: number,
+    unidad?: number,
     cuadrillaNombre?: string
   ) => {
     if (!asignarReporte) return;
     try {
       await reportesService.asignarCuadrilla(asignarReporte.id, {
         idCuadrilla,
-        tiempoEstimado: tiempoEstimadoMinutos,
+        tiempoEstimado,
+        unidad,
       });
 
       // Actualizar estado local
@@ -209,7 +211,8 @@ export function App() {
                 idCuadrillaAsignada: idCuadrilla,
                 cuadrillaAsignada: cuadrillaNombre || 'Cuadrilla Asignada',
                 cuadrillaAsignadaNombre: cuadrillaNombre || 'Cuadrilla Asignada',
-                tiempoEstimado: tiempoEstimadoMinutos,
+                tiempoEstimado,
+                tiempoEstimadoUnidad: unidad,
               }
             : r
         )

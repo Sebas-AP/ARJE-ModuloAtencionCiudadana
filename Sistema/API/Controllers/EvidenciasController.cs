@@ -70,7 +70,7 @@ public class EvidenciasController : ControllerBase
             return NotFound();
         }
 
-        await _almacenadorArchivos.BorrarArchivo(ContenedorEvidencias, evidencia.Archivo);
+        await _almacenadorArchivos.BorrarArchivo(ContenedorEvidencias, evidencia.DeleteUrl ?? evidencia.Archivo);
         _context.Remove(evidencia);
         await _context.SaveChangesAsync();
         await _outputCacheStore.EvictByTagAsync("evidencias", default);

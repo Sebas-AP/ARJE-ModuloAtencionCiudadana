@@ -57,8 +57,10 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
   );
   const [showTiempoEstimadoBox, setShowTiempoEstimadoBox] = useState<boolean>(false);
   const [tiempoEstimadoMinutos, setTiempoEstimadoMinutos] = useState<string>(
-    reporte.tiempoEstimado ? String(reporte.tiempoEstimado) : '45'
+    reporte.tiempoEstimado ? String(reporte.tiempoEstimado) : '2'
   );
+  // 1 = Horas, 2 = Días (mismas unidades que usa AppCuadrilla).
+  const [tiempoEstimadoUnidad, setTiempoEstimadoUnidad] = useState<number>(reporte.tiempoEstimadoUnidad || 1);
   const [ubicacionMarcada, setUbicacionMarcada] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | undefined>();
@@ -143,7 +145,7 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
   // Confirmar atención del reporte con tiempo estimado (Figma Comentario #11)
   const handleConfirmarAtencion = async () => {
     if (!currentReporte) return;
-    const minutos = parseInt(tiempoEstimadoMinutos, 10) || 45;
+    const valor = parseFloat(tiempoEstimadoMinutos) || 2;
     const crewObj = cuadrillas.find((c) => c.nombre === selectedCuadrilla);
     if (!crewObj) {
       alert('Selecciona una cuadrilla para asignar.');
@@ -154,7 +156,8 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
     try {
       await reportesService.asignarCuadrilla(currentReporte.id, {
         idCuadrilla: crewObj.id,
-        tiempoEstimado: minutos,
+        tiempoEstimado: valor,
+        unidad: tiempoEstimadoUnidad,
       });
 
       setCurrentReporte((prev) => prev ? {
@@ -162,7 +165,8 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
         estatus: EstatusReporte.Asignado,
         idCuadrillaAsignada: crewObj.id,
         cuadrillaAsignadaNombre: crewObj.nombre,
-        tiempoEstimado: minutos,
+        tiempoEstimado: valor,
+        tiempoEstimadoUnidad,
       } : null);
 
       if (onActualizarReporte) {
@@ -170,7 +174,8 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
           estatus: EstatusReporte.Asignado,
           idCuadrillaAsignada: crewObj.id,
           cuadrillaAsignadaNombre: crewObj.nombre,
-          tiempoEstimado: minutos,
+          tiempoEstimado: valor,
+          tiempoEstimadoUnidad,
         });
       }
       setShowTiempoEstimadoBox(false);
@@ -279,15 +284,32 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
               <div style={{ display: 'flex', height: '100%', overflowX: 'auto', gap: '8px', padding: '8px' }}>
                 {currentReporte.evidencias.map((ev, i) => (
                   <div key={ev.id || i} style={{ flex: '0 0 200px', borderRadius: '8px', overflow: 'hidden', position: 'relative' }}>
-                    <img
-                      src={ev.archivoUrl}
-                      alt={`Evidencia ${i + 1}`}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                      }}
-                    />
+                    {ev.tipo === 3 ? (
+                      <div
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          padding: '10px',
+                          backgroundColor: '#EFF6FF',
+                          overflowY: 'auto',
+                          fontSize: '12px',
+                          color: '#1E293B',
+                          boxSizing: 'border-box',
+                        }}
+                      >
+                        {ev.transcripcion || 'Sin transcripción.'}
+                      </div>
+                    ) : (
+                      <img
+                        src={ev.archivoUrl}
+                        alt={`Evidencia ${i + 1}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                        }}
+                      />
+                    )}
                     <div
                       style={{
                         position: 'absolute',
@@ -304,7 +326,7 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                         backdropFilter: 'blur(4px)',
                       }}
                     >
-                      {ev.tipo === 1 ? 'Evidencia Inicial' : 'Evidencia de Resolución'}
+                      {ev.tipo === 1 ? 'Evidencia Inicial' : ev.tipo === 3 ? 'Nota de Audio' : 'Evidencia de Resolución'}
                     </div>
                   </div>
                 ))}
@@ -554,7 +576,7 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                   Tiempo estimado
                 </span>
                 <span style={{ fontSize: '13.5px', color: '#F36B2E', fontWeight: 800 }}>
-                  {currentReporte.tiempoEstimado} minutos
+                  {currentReporte.tiempoEstimado} {currentReporte.tiempoEstimadoUnidad === 2 ? 'días' : 'horas'}
                 </span>
               </div>
             )}
@@ -823,17 +845,17 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                   }}
                 >
                   <Clock size={15} color="#F36B2E" />
-                  <span>Asignar tiempo estimado de resolución (minutos):</span>
+                  <span>Asignar tiempo estimado de resolución:</span>
                 </label>
 
                 <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
                   <input
                     type="number"
-                    min="5"
-                    step="5"
+                    min="1"
+                    step="0.5"
                     value={tiempoEstimadoMinutos}
                     onChange={(e) => setTiempoEstimadoMinutos(e.target.value)}
-                    placeholder="ej. 45"
+                    placeholder="ej. 2"
                     style={{
                       flex: 1,
                       padding: '8px 12px',
@@ -846,30 +868,43 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                       backgroundColor: '#FFFFFF',
                     }}
                   />
-                  <span style={{ alignSelf: 'center', fontSize: '13px', fontWeight: 600, color: '#9A3412' }}>
-                    minutos
-                  </span>
+                  <select
+                    value={tiempoEstimadoUnidad}
+                    onChange={(e) => setTiempoEstimadoUnidad(Number(e.target.value))}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: '6px',
+                      border: '1px solid #F97316',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#9A3412',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  >
+                    <option value={1}>Horas</option>
+                    <option value={2}>Días</option>
+                  </select>
                 </div>
 
                 {/* Accesos rápidos de tiempo */}
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '14px' }}>
-                  {['30', '45', '60', '90', '120'].map((mins) => (
+                  {['1', '2', '4', '8', '24'].map((horas) => (
                     <button
-                      key={mins}
+                      key={horas}
                       type="button"
-                      onClick={() => setTiempoEstimadoMinutos(mins)}
+                      onClick={() => setTiempoEstimadoMinutos(horas)}
                       style={{
                         padding: '4px 8px',
                         borderRadius: '4px',
-                        border: tiempoEstimadoMinutos === mins ? '1px solid #EA580C' : '1px solid #FED7AA',
-                        backgroundColor: tiempoEstimadoMinutos === mins ? '#EA580C' : '#FFFFFF',
-                        color: tiempoEstimadoMinutos === mins ? '#FFFFFF' : '#9A3412',
+                        border: tiempoEstimadoMinutos === horas ? '1px solid #EA580C' : '1px solid #FED7AA',
+                        backgroundColor: tiempoEstimadoMinutos === horas ? '#EA580C' : '#FFFFFF',
+                        color: tiempoEstimadoMinutos === horas ? '#FFFFFF' : '#9A3412',
                         fontSize: '11.5px',
                         fontWeight: 700,
                         cursor: 'pointer',
                       }}
                     >
-                      {mins} min
+                      {horas} h
                     </button>
                   ))}
                 </div>

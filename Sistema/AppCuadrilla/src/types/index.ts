@@ -1,7 +1,8 @@
 export interface EvidenciaDTO {
   id: number;
-  tipo: 1 | 2; // 1 = Inicial, 2 = Resolucion
+  tipo: 1 | 2 | 3; // 1 = Inicial, 2 = Resolucion, 3 = Audio (transcripción, sin archivo)
   archivoUrl: string;
+  transcripcion?: string | null;
   fechaCaptura: string;
 }
 

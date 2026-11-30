@@ -4,11 +4,17 @@ import { ReporteDTO, CuadrillaDTO, EstatusCuadrilla } from '../types';
 import { cuadrillasService } from '../services/cuadrillasService';
 import { CuadrillaStatusBadge } from './StatusBadge';
 
+// 1 = Horas, 2 = Días (mismas unidades que usa AppCuadrilla).
+const UNIDAD_TIEMPO_OPTIONS = [
+  { value: 1, label: 'Horas' },
+  { value: 2, label: 'Días' },
+];
+
 interface ModalAsignarCuadrillaProps {
   reporte: ReporteDTO;
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (idCuadrilla: number, tiempoEstimadoMinutos?: number, cuadrillaNombre?: string) => Promise<void>;
+  onConfirm: (idCuadrilla: number, tiempoEstimado?: number, unidad?: number, cuadrillaNombre?: string) => Promise<void>;
 }
 
 export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
@@ -22,8 +28,9 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
     reporte.idCuadrillaAsignada || null
   );
   const [tiempoEstimado, setTiempoEstimado] = useState<string>(
-    reporte.tiempoEstimado ? String(reporte.tiempoEstimado) : '45'
+    reporte.tiempoEstimado ? String(reporte.tiempoEstimado) : '2'
   );
+  const [unidad, setUnidad] = useState<number>(reporte.tiempoEstimadoUnidad || 1);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,8 +71,8 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
     setError(null);
     try {
       const crew = cuadrillas.find((c) => c.id === selectedCuadrillaId);
-      const minutos = tiempoEstimado ? parseInt(tiempoEstimado, 10) : undefined;
-      await onConfirm(selectedCuadrillaId, minutos, crew?.nombre);
+      const valor = tiempoEstimado ? parseFloat(tiempoEstimado) : undefined;
+      await onConfirm(selectedCuadrillaId, valor, unidad, crew?.nombre);
       onClose();
     } catch (err: any) {
       setError(err?.message || 'Error al asignar cuadrilla');
@@ -232,27 +239,46 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
               }}
             >
               <Clock size={16} style={{ color: '#253C96' }} />
-              Tiempo estimado de resolución (minutos):
+              Tiempo estimado de resolución:
             </label>
-            <input
-              type="number"
-              min="5"
-              step="5"
-              value={tiempoEstimado}
-              onChange={(e) => setTiempoEstimado(e.target.value)}
-              placeholder="Ej. 45"
-              style={{
-                width: '100%',
-                padding: '10px 14px',
-                borderRadius: '8px',
-                border: '1px solid #CBD5E1',
-                fontSize: '14px',
-                color: '#1E293B',
-                outline: 'none',
-              }}
-            />
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <input
+                type="number"
+                min="1"
+                step="0.5"
+                value={tiempoEstimado}
+                onChange={(e) => setTiempoEstimado(e.target.value)}
+                placeholder="Ej. 2"
+                style={{
+                  flex: 1,
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid #CBD5E1',
+                  fontSize: '14px',
+                  color: '#1E293B',
+                  outline: 'none',
+                }}
+              />
+              <select
+                value={unidad}
+                onChange={(e) => setUnidad(Number(e.target.value))}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid #CBD5E1',
+                  fontSize: '14px',
+                  color: '#1E293B',
+                  outline: 'none',
+                  backgroundColor: '#FFFFFF',
+                }}
+              >
+                {UNIDAD_TIEMPO_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
             <span style={{ fontSize: '11.5px', color: '#64748B', display: 'block', marginTop: '4px' }}>
-              Estimación inicial que se enviará a la cuadrilla (CU-08).
+              Estimación inicial que se enviará a la cuadrilla (CU-08). Misma unidad que verá la cuadrilla en la app.
             </span>
           </div>
 

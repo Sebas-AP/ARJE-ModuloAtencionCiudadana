@@ -158,6 +158,14 @@ export const subirEvidencia = async (idReporte: number, formData: FormData, sess
   return apiRequestMultipart<EvidenciaDTO>(fieldApiPaths.evidencias(idReporte), formData, true, session);
 };
 
+export const subirEvidenciaAudio = async (idReporte: number, texto: string, session?: AuthSessionSnapshot) => {
+  return apiRequest<EvidenciaDTO>(fieldApiPaths.evidenciaAudio(idReporte), {
+    method: 'POST',
+    body: JSON.stringify({ texto }),
+    session,
+  });
+};
+
 export const enviarUbicacion = async (data: {
   idReporte: number;
   latitud: number;

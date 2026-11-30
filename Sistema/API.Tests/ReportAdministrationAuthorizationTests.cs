@@ -182,6 +182,37 @@ public class ReportAdministrationAuthorizationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Administrator_assigning_a_crew_with_estimated_time_persists_the_unit()
+    {
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            jwt.GenerarTokenUsuario(new UsuarioSistema { Id = 7, Usuario = "admin", Rol = RolUsuario.Administrador }));
+
+        using var response = await client.PutAsJsonAsync("api/reportes/1/asignar", new { idCuadrilla = 1, tiempoEstimado = 2, unidad = 2 });
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        using var scope = app.Services.CreateScope();
+        var report = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Reportes.FindAsync(1);
+        Assert.NotNull(report);
+        Assert.Equal(2, report!.TiempoEstimado);
+        Assert.Equal(UnidadTiempoEstimado.Dias, report.TiempoEstimadoUnidad);
+    }
+
+    [Fact]
+    public async Task Administrator_assigning_a_crew_with_estimated_time_defaults_to_hours_when_unit_is_omitted()
+    {
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            jwt.GenerarTokenUsuario(new UsuarioSistema { Id = 7, Usuario = "admin", Rol = RolUsuario.Administrador }));
+
+        using var response = await client.PutAsJsonAsync("api/reportes/1/asignar", new { idCuadrilla = 1, tiempoEstimado = 3 });
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        using var scope = app.Services.CreateScope();
+        var report = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Reportes.FindAsync(1);
+        Assert.NotNull(report);
+        Assert.Equal(UnidadTiempoEstimado.Horas, report!.TiempoEstimadoUnidad);
+    }
+
+    [Fact]
     public async Task Administrator_cannot_assign_a_report_to_a_missing_crew()
     {
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
@@ -267,9 +298,9 @@ public class ReportAdministrationAuthorizationTests : IAsyncLifetime
             Task.FromResult(new ArchivoValidacionResult { EsValido = true });
         public Task<ArchivoGuardadoResult> GuardarArchivo(string contenedor, IFormFile archivo) => 
             Task.FromResult(new ArchivoGuardadoResult { Exitoso = true, Url = "/test/evidencia.jpg" });
-        public Task<ArchivoGuardadoResult> EditarArchivo(string contenedor, IFormFile archivo, string rutaArchivoActual) => 
+        public Task<ArchivoGuardadoResult> EditarArchivo(string contenedor, IFormFile archivo, string? rutaArchivoActual) => 
             Task.FromResult(new ArchivoGuardadoResult { Exitoso = true, Url = "/test/evidencia-editada.jpg" });
-        public Task BorrarArchivo(string contenedor, string rutaArchivo) => Task.CompletedTask;
+        public Task BorrarArchivo(string contenedor, string? rutaArchivo) => Task.CompletedTask;
     }
 
     private sealed class CuadrillaLoginResponse

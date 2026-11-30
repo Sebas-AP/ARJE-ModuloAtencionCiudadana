@@ -167,7 +167,7 @@ public class AlmacenadorArchivosLocal : IAlmacenadorArchivos
         }
     }
 
-    public async Task<ArchivoGuardadoResult> EditarArchivo(string contenedor, IFormFile archivo, string rutaArchivoActual)
+    public async Task<ArchivoGuardadoResult> EditarArchivo(string contenedor, IFormFile archivo, string? rutaArchivoActual)
     {
         if (!string.IsNullOrEmpty(rutaArchivoActual))
         {
@@ -177,7 +177,7 @@ public class AlmacenadorArchivosLocal : IAlmacenadorArchivos
         return await GuardarArchivo(contenedor, archivo);
     }
 
-    public Task BorrarArchivo(string contenedor, string rutaArchivo)
+    public Task BorrarArchivo(string contenedor, string? rutaArchivo)
     {
         if (string.IsNullOrEmpty(rutaArchivo))
         {

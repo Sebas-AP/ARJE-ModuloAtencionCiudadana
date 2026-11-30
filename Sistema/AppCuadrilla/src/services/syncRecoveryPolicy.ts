@@ -1,6 +1,6 @@
 type OperationForRecovery = {
   id: string;
-  kind: 'location' | 'status' | 'estimate' | 'resolutionComment' | 'inProcessReason' | 'supervisionResult' | 'evidence' | 'availability';
+  kind: 'location' | 'status' | 'estimate' | 'resolutionComment' | 'inProcessReason' | 'supervisionResult' | 'evidence' | 'evidenceAudio' | 'availability';
   reportId?: number;
   terminal: boolean;
   lastError?: string;
@@ -21,6 +21,7 @@ function descriptionFor(operation: OperationForRecovery): string {
     case 'inProcessReason': return `Motivo en proceso del reporte #${operation.reportId}`;
     case 'supervisionResult': return `Resultado de supervisión del reporte #${operation.reportId}`;
     case 'evidence': return `Evidencia del reporte #${operation.reportId}`;
+    case 'evidenceAudio': return `Nota de audio del reporte #${operation.reportId}`;
     case 'availability': return 'Cambio de disponibilidad';
   }
 }

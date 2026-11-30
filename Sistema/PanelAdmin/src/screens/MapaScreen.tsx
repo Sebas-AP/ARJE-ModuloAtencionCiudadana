@@ -20,6 +20,7 @@ import { MapView, type MapFocusTarget } from '../components/MapView';
 import { useUbicacionesCuadrillas } from '../hooks/useUbicacionesCuadrillas';
 import { countVisibleReports, isValidCoordinatePair, toCrewMapPositions } from '../services/ubicacionesModel';
 import { getReportesParaMapa } from '../services/mapaReportesService';
+import { isTabAllowedForRole } from '../services/roleAccess';
 
 const ESTATUS_FILTER_OPTIONS: { value: string; label: string }[] = [
   { value: 'todos', label: 'Todos los estatus' },
@@ -51,6 +52,8 @@ export const MapaScreen: React.FC<MapaScreenProps> = ({
 }) => {
   // El Supervisor es de solo lectura: no ve acciones que la API le rechazaría.
   const puedeOperar = currentUser?.rol !== 'Supervisor';
+  // Navegar al detalle de seguimiento es de solo lectura y sí debe verla el Supervisor.
+  const puedeVerSeguimiento = isTabAllowedForRole('seguimiento', currentUser?.rol as string | undefined);
   const [filterCategoria, setFilterCategoria] = useState<string>('todas');
   const [filterEstatus, setFilterEstatus] = useState<string>('todos');
   const [showCuadrillas, setShowCuadrillas] = useState<boolean>(true);
@@ -562,7 +565,7 @@ export const MapaScreen: React.FC<MapaScreenProps> = ({
                 gap: '8px',
               }}
             >
-              {puedeOperar && (
+              {puedeVerSeguimiento && (
                 <button
                   onClick={() => onSelectReporte(selectedReporte.id)}
                   className="btn btn-primary"

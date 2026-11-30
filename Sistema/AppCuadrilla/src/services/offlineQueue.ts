@@ -16,6 +16,7 @@ type OperationData =
   | { kind: 'inProcessReason'; reportId: number; motivo: number; detalle?: string }
   | { kind: 'supervisionResult'; reportId: number; confirmaReparacion: boolean; observaciones?: string }
   | { kind: 'evidence'; reportId: number; uri: string; name: string; mimeType: string; storage: 'persistent' }
+  | { kind: 'evidenceAudio'; reportId: number; texto: string }
   | { kind: 'availability'; availability: 1 | 2 | 3; targetCuadrillaId: number };
 
 export type QueuedOperation = OperationData & {
@@ -105,6 +106,8 @@ function isQueuedOperation(value: unknown): value is QueuedOperation {
         && isNonemptyString(value.name)
         && isNonemptyString(value.mimeType)
         && value.storage === 'persistent';
+    case 'evidenceAudio':
+      return isPositiveInteger(value.reportId) && isNonemptyString(value.texto);
     case 'availability':
       return [1, 2, 3].includes(value.availability as number)
         && isPositiveInteger(value.targetCuadrillaId)

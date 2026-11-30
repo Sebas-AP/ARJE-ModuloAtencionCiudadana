@@ -52,6 +52,7 @@ export type NivelPrioridad = 'Critica' | 'Alta' | 'Media' | 'Baja';
 export const TipoEvidencia = {
   Inicial: 1,
   Resolucion: 2,
+  Audio: 3,
 } as const;
 export type TipoEvidencia = (typeof TipoEvidencia)[keyof typeof TipoEvidencia];
 
@@ -106,6 +107,7 @@ export interface EvidenciaDTO {
   id: number;
   tipo: TipoEvidencia;
   archivoUrl: string;
+  transcripcion?: string | null;
   fechaCaptura: string;
 }
 
@@ -245,6 +247,7 @@ export interface ActualizarPrioridadDTO {
 export interface AsignarCuadrillaDTO {
   idCuadrilla: number;
   tiempoEstimado?: number;
+  unidad?: number;
   IdCuadrilla?: number;
   TiempoEstimado?: number;
 }

@@ -78,6 +78,10 @@ namespace ARJE.Api.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("DeleteUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<DateTime>("FechaCaptura")
                         .HasColumnType("datetime2");
 
@@ -86,6 +90,10 @@ namespace ARJE.Api.Migrations
 
                     b.Property<int>("Tipo")
                         .HasColumnType("int");
+
+                    b.Property<string>("Transcripcion")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.HasKey("Id");
 
@@ -339,7 +347,7 @@ namespace ARJE.Api.Migrations
                             Id = 1,
                             Activo = true,
                             Nombre = "Administrador",
-                            PasswordHash = "$2a$11$hzp8UrDEV211s/SdiiDpY.Dye43hC6qWvlC9VIC4B2q2hEfseZXLK",
+                            PasswordHash = "$2a$11$vs/y5e.e/x2XJAB6w5H.xev6sfyYEGvfNgmpWcxvsd6kmxPGAxdh.",
                             Rol = 1,
                             Usuario = "admin"
                         });

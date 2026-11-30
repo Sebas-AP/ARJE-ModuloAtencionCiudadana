@@ -259,6 +259,7 @@ export const reportesService = {
         rep.estatus = EstatusReporte.Asignado;
         if (dto.TiempoEstimado || dto.tiempoEstimado) {
           rep.tiempoEstimado = dto.TiempoEstimado ?? dto.tiempoEstimado;
+          rep.tiempoEstimadoUnidad = dto.unidad;
         }
         persistLocalReportes();
       }
@@ -270,6 +271,7 @@ export const reportesService = {
       body: JSON.stringify({
         idCuadrilla: dto.idCuadrilla || dto.IdCuadrilla,
         tiempoEstimado: dto.tiempoEstimado || dto.TiempoEstimado,
+        unidad: dto.unidad,
       }),
     });
   },

@@ -7,6 +7,7 @@ import { isVisibleAssignedStatus } from './fieldApiContract';
 import {
   queueEstimate,
   queueEvidence,
+  queueEvidenceAudio,
   queueInProcessReason,
   queueInProcessReasonAndStatus,
   queueResolutionAndStatus,
@@ -62,5 +63,13 @@ export const reportesService = {
     mimeType: string
   ): Promise<SyncResult> {
     return queueEvidence(idReporte, uri, fileName, mimeType);
+  },
+
+  async subirEvidenciaAudio(idReporte: number, texto: string): Promise<SyncResult> {
+    const limpio = texto.trim();
+    if (!limpio) {
+      throw new Error('La transcripción está vacía.');
+    }
+    return queueEvidenceAudio(idReporte, limpio);
   },
 };

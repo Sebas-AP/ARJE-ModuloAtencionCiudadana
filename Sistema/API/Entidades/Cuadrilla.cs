@@ -27,6 +27,12 @@ public class Cuadrilla : IId
 
     public Sector? Sector { get; set; }
 
+    [StringLength(100)]
+    public string? Vehiculo { get; set; }
+
+    [StringLength(20)]
+    public string? Telefono { get; set; }
+
     public List<Reporte> ReportesAsignados { get; set; } = new();
     public List<Reporte> ReportesSupervisados { get; set; } = new();
     public List<SeguimientoUbicacion> SeguimientosUbicacion { get; set; } = new();

@@ -213,7 +213,7 @@ export default function MapaScreen() {
                   ]} />
                   {reporte ? (
                     <Text style={[styles.markerLabel, isSelected && styles.markerLabelSelected]} numberOfLines={1}>
-                      {reporte.folio || `REP-${reporte.id}`}
+                      {reporte.folio}
                     </Text>
                   ) : null}
                 </View>
@@ -262,7 +262,7 @@ export default function MapaScreen() {
             <View style={styles.infoRow}>
               <View style={styles.infoItem}>
                 <Text style={styles.infoLabel}>{selectedReporte.categoria || 'Sin categoría'}</Text>
-                <Text style={styles.infoValue}>{selectedReporte.folio || `REP-${selectedReporte.id}`}</Text>
+                <Text style={styles.infoValue}>{selectedReporte.folio}</Text>
                 <Text style={styles.infoLabel}>{EstatusReporteLabels[selectedReporte.estatus]}</Text>
               </View>
               <TouchableOpacity style={styles.centerButton} onPress={centrarEnReporte}>
@@ -317,7 +317,7 @@ export default function MapaScreen() {
             <Text style={[styles.trackingButtonText, tracking && styles.trackingButtonTextActive]}>
               {tracking
                 ? '● Seguimiento ACTIVO'
-                : `○ Activar seguimiento GPS · ${activeTrackingReporte.folio || `REP-${activeTrackingReporte.id}`}`}
+                : `○ Activar seguimiento GPS · ${activeTrackingReporte.folio}`}
             </Text>
           </TouchableOpacity>
         ) : null}

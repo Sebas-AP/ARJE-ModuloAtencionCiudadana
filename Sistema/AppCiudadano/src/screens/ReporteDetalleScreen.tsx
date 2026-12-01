@@ -27,6 +27,7 @@ import { EstatusReporte, EvidenciaPublicoDTO } from '../types';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import ReporteLocationMap from '../components/ReporteLocationMap';
 import { isValidReportCoordinate } from '../services/reportLocationModel';
+import { formatTiempoEstimado } from '../utils/tiempo';
 
 type ReporteDetalleRouteProp = RouteProp<RootStackParamList, 'ReporteDetalle'>;
 type ReporteDetalleNavigationProp = NativeStackNavigationProp<RootStackParamList, 'ReporteDetalle'>;
@@ -119,7 +120,7 @@ export const ReporteDetalleScreen = () => {
   return (
     <Shell onBack={goBack}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>{TIPO_PROBLEMA_LABELS[reporte.tipoProblema] || 'Reporte'}</Text>
+        <Text style={styles.title}>{reporte.categoria || TIPO_PROBLEMA_LABELS[reporte.tipoProblema] || 'Reporte'}</Text>
 
         <View style={styles.folioBadgeRow}>
           <View style={styles.folioRow}>
@@ -142,7 +143,7 @@ export const ReporteDetalleScreen = () => {
           {reporte.tiempoEstimado != null && (
             <View style={styles.infoCardCol}>
               <Text style={[styles.infoCardLabel, styles.infoCardLabelRight]}>Tiempo estimado</Text>
-              <Text style={[styles.infoCardValue, styles.infoCardValueAccent]}>{reporte.tiempoEstimado} min</Text>
+              <Text style={[styles.infoCardValue, styles.infoCardValueAccent]}>{formatTiempoEstimado(reporte.tiempoEstimado, reporte.tiempoEstimadoUnidad)}</Text>
             </View>
           )}
         </View>

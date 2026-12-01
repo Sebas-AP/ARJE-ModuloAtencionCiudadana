@@ -231,7 +231,7 @@ export default function MapaWebScreen() {
       {selectedReporte ? (
         <View style={styles.card}>
           <Text style={styles.category}>{selectedReporte.categoria || 'Sin categoría'}</Text>
-          <Text style={styles.folio}>{selectedReporte.folio || `REP-${selectedReporte.id}`}</Text>
+          <Text style={styles.folio}>{selectedReporte.folio}</Text>
           <Text style={styles.detail}>{EstatusReporteLabels[selectedReporte.estatus]}</Text>
           <Text style={styles.detail}>{selectedReporte.direccion || 'Dirección no disponible'}</Text>
           <Text style={styles.coordinates}>

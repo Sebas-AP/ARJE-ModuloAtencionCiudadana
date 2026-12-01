@@ -130,7 +130,6 @@ export interface CuadrillaDTO {
   estatusDisponibilidad: EstatusCuadrilla;
   sector?: Sector;
   reportesActivosCount?: number;
-  telefonoContacto?: string;
   telefono?: string;
   vehiculo?: string;
   placas?: string;
@@ -153,7 +152,7 @@ export interface CuadrillaCreacionDTO {
   password: string;
   estatusDisponibilidad: EstatusCuadrilla;
   sector?: Sector;
-  telefonoContacto?: string;
+  telefono?: string;
   vehiculo?: string;
 }
 
@@ -187,8 +186,8 @@ export interface ReporteDTO {
   motivoEnProcesoDetalle?: string | null;
   motivoResolucion?: number | null;
   idCuadrillaAsignada?: number | null;
-  cuadrillaAsignada?: string | null; // Alias para compatibilidad de vistas
   cuadrillaAsignadaNombre?: string | null;
+  sector?: Sector | null;
   idCuadrillaSupervisora?: number | null;
   cuadrillaSupervisora?: string | null;
   cuadrillaSupervisoraNombre?: string | null;

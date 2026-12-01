@@ -68,7 +68,7 @@ export const cuadrillasService = {
   /**
    * Registrar nueva cuadrilla (RF-10)
    */
-  async create(dto: CuadrillaCreacionDTO & { telefonoContacto?: string; vehiculo?: string }): Promise<CuadrillaDTO> {
+  async create(dto: CuadrillaCreacionDTO): Promise<CuadrillaDTO> {
     if (USE_MOCK_DATA) {
       const newId = Math.max(...localCuadrillas.map((c) => c.id), 0) + 1;
       const nueva: CuadrillaDTO = {
@@ -78,8 +78,8 @@ export const cuadrillasService = {
         usuarioApp: dto.usuarioApp,
         estatusDisponibilidad: dto.estatusDisponibilidad || EstatusCuadrilla.Disponible,
         reportesActivosCount: 0,
-        telefonoContacto: dto.telefonoContacto || '449-000-0000',
-        vehiculo: dto.vehiculo || 'Camioneta Utilitaria',
+        telefono: dto.telefono,
+        vehiculo: dto.vehiculo,
         sector: dto.sector,
       };
       localCuadrillas.push(nueva);

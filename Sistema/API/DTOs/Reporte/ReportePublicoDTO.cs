@@ -15,6 +15,7 @@ public class ReportePublicoDTO
     public DateTime FechaRecibido { get; set; }
     public EstatusReporte Estatus { get; set; }
     public decimal? TiempoEstimado { get; set; }
+    public UnidadTiempoEstimado? TiempoEstimadoUnidad { get; set; }
     public string? NumeroContrato { get; set; }
     public string? NombreCiudadano { get; set; }
     public List<EvidenciaPublicoDTO> Evidencias { get; set; } = new();

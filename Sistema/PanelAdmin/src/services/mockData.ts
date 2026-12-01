@@ -30,7 +30,7 @@ export const INITIAL_CUADRILLAS: CuadrillaDTO[] = [
     usuarioApp: 'cuadrilla.norte',
     estatusDisponibilidad: EstatusCuadrilla.Ocupada,
     reportesActivosCount: 2,
-    telefonoContacto: '449-102-3948',
+    telefono: '449-102-3948',
     vehiculo: 'Camioneta Ford Ranger #04',
   },
   {
@@ -40,7 +40,7 @@ export const INITIAL_CUADRILLAS: CuadrillaDTO[] = [
     usuarioApp: 'cuadrilla.centro',
     estatusDisponibilidad: EstatusCuadrilla.Disponible,
     reportesActivosCount: 0,
-    telefonoContacto: '449-234-8591',
+    telefono: '449-234-8591',
     vehiculo: 'Chevrolet Silverado #02',
   },
   {
@@ -50,7 +50,7 @@ export const INITIAL_CUADRILLAS: CuadrillaDTO[] = [
     usuarioApp: 'cuadrilla.oriente',
     estatusDisponibilidad: EstatusCuadrilla.Disponible,
     reportesActivosCount: 0,
-    telefonoContacto: '449-345-9602',
+    telefono: '449-345-9602',
     vehiculo: 'Camioneta Nissan NP300 #08',
   },
   {
@@ -60,7 +60,7 @@ export const INITIAL_CUADRILLAS: CuadrillaDTO[] = [
     usuarioApp: 'cuadrilla.sur',
     estatusDisponibilidad: EstatusCuadrilla.Ocupada,
     reportesActivosCount: 1,
-    telefonoContacto: '449-456-0713',
+    telefono: '449-456-0713',
     vehiculo: 'Camioneta RAM 1500 #05',
   },
   {
@@ -70,7 +70,7 @@ export const INITIAL_CUADRILLAS: CuadrillaDTO[] = [
     usuarioApp: 'cuadrilla.poniente',
     estatusDisponibilidad: EstatusCuadrilla.Ocupada,
     reportesActivosCount: 1,
-    telefonoContacto: '449-567-1824',
+    telefono: '449-567-1824',
     vehiculo: 'Camioneta Hilux #07',
   },
   {
@@ -80,7 +80,7 @@ export const INITIAL_CUADRILLAS: CuadrillaDTO[] = [
     usuarioApp: 'cuadrilla.fugas',
     estatusDisponibilidad: EstatusCuadrilla.Disponible,
     reportesActivosCount: 0,
-    telefonoContacto: '449-678-2935',
+    telefono: '449-678-2935',
     vehiculo: 'Camión Cisterna y Vactor #01',
   },
   {
@@ -90,7 +90,7 @@ export const INITIAL_CUADRILLAS: CuadrillaDTO[] = [
     usuarioApp: 'cuadrilla.nocturna',
     estatusDisponibilidad: EstatusCuadrilla.Disponible,
     reportesActivosCount: 0,
-    telefonoContacto: '449-789-3046',
+    telefono: '449-789-3046',
     vehiculo: 'Unidad de Respuesta Rápida #11',
   },
 ];

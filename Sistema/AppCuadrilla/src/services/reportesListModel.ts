@@ -40,7 +40,7 @@ export const filterReportes = (reportes: ReporteDTO[], query: string, status: Re
 };
 
 export const toReporteCardModel = (reporte: ReporteDTO): ReporteCardModel => ({
-  folio: reporte.folio || `REP-${reporte.id}`,
+  folio: reporte.folio ?? '',
   category: reporte.categoria || reporte.tipoReporte || 'Sin categoría',
   location: reporte.direccion || 'Ubicación no disponible',
   date: reporte.fechaRecibido ? new Date(reporte.fechaRecibido).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Fecha no disponible',

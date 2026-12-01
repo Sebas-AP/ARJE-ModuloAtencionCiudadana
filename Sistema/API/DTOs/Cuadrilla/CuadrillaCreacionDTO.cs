@@ -22,4 +22,10 @@ public class CuadrillaCreacionDTO
 
     [EnumDataType(typeof(Sector))]
     public Sector? Sector { get; set; }
+
+    [StringLength(100)]
+    public string? Vehiculo { get; set; }
+
+    [StringLength(20)]
+    public string? Telefono { get; set; }
 }

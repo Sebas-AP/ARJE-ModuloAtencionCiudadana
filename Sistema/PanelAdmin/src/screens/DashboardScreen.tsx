@@ -1,6 +1,6 @@
 import React from 'react';
 import { ClipboardList, Users, ArrowRight, ChevronRight, Sparkles } from 'lucide-react';
-import { ReporteDTO, CuadrillaDTO, DashboardMetricsDTO, EstatusReporte } from '../types';
+import { ReporteDTO, CuadrillaDTO, DashboardMetricsDTO, EstatusReporte, SECTOR_LABELS } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 
 interface DashboardScreenProps {
@@ -136,7 +136,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   background: 'var(--gradient-table-header, linear-gradient(180deg, #F8FAFD 0%, #EDF3FC 100%))',
                 }}
               >
-                <th style={{ padding: '14px 20px', width: '70px' }}>ID</th>
+                <th style={{ padding: '14px 20px', width: '110px' }}>Folio</th>
                 <th style={{ padding: '14px 20px' }}>Categoría</th>
                 <th style={{ padding: '14px 20px' }}>Tiempo</th>
                 <th style={{ padding: '14px 20px' }}>Estado</th>
@@ -161,9 +161,8 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   </td>
                 </tr>
               ) : (
-                dashboardReportes.map((rep, idx) => {
-                  const idDisplay = String(idx + 1).padStart(2, '0');
-                  const sectorDisplay = rep.id ? String((rep.id % 15) + 1) : '10';
+                dashboardReportes.map((rep) => {
+                  const sectorDisplay = rep.sector ? SECTOR_LABELS[rep.sector] : '—';
 
                   return (
                     <tr
@@ -190,7 +189,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                           fontWeight: 700,
                         }}
                       >
-                        {idDisplay}
+                        {rep.folio}
                       </td>
 
                       {/* Categoría con IA */}

@@ -4,6 +4,7 @@ const MAP_ASSIGNED_STATUSES = new Set([2, 3, 4]);
 
 export interface AssignedMapMarker {
   id: number;
+  folio: string;
   latitud: number;
   longitud: number;
   estatus: number;
@@ -33,6 +34,7 @@ export function buildAssignedMapModel(
       && isValidMapCoordinate(reporte.latitud, reporte.longitud))
     .map((reporte) => ({
       id: reporte.id,
+      folio: reporte.folio ?? '',
       latitud: reporte.latitud,
       longitud: reporte.longitud,
       estatus: reporte.estatus,

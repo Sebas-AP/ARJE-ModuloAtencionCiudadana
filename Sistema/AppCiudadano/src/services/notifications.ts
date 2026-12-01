@@ -192,6 +192,7 @@ export class NotificationService {
 
   public static createStatusChangeNotification(
     reporteId: number,
+    folio: string,
     oldStatus: string,
     newStatus: string
   ): NotificationData {
@@ -199,32 +200,34 @@ export class NotificationService {
       type: 'status_change',
       reporteId,
       title: 'Actualización de reporte',
-      body: `Tu reporte #${reporteId} cambió de "${oldStatus}" a "${newStatus}"`,
+      body: `Tu reporte ${folio} cambió de "${oldStatus}" a "${newStatus}"`,
       data: { reporteId, oldStatus, newStatus },
     };
   }
 
   public static createAssignedNotification(
     reporteId: number,
+    folio: string,
     cuadrillaNombre: string
   ): NotificationData {
     return {
       type: 'assigned',
       reporteId,
       title: 'Reporte asignado',
-      body: `Tu reporte #${reporteId} fue asignado a la cuadrilla "${cuadrillaNombre}"`,
+      body: `Tu reporte ${folio} fue asignado a la cuadrilla "${cuadrillaNombre}"`,
       data: { reporteId, cuadrillaNombre },
     };
   }
 
   public static createCompletedNotification(
-    reporteId: number
+    reporteId: number,
+    folio: string
   ): NotificationData {
     return {
       type: 'completed',
       reporteId,
       title: 'Reporte completado',
-      body: `Tu reporte #${reporteId} ha sido completado`,
+      body: `Tu reporte ${folio} ha sido completado`,
       data: { reporteId },
     };
   }

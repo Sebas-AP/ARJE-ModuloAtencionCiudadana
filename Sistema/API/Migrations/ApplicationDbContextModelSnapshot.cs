@@ -50,10 +50,18 @@ namespace ARJE.Api.Migrations
                     b.Property<int?>("Sector")
                         .HasColumnType("int");
 
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("UsuarioApp")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Vehiculo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
@@ -347,7 +355,7 @@ namespace ARJE.Api.Migrations
                             Id = 1,
                             Activo = true,
                             Nombre = "Administrador",
-                            PasswordHash = "$2a$11$vs/y5e.e/x2XJAB6w5H.xev6sfyYEGvfNgmpWcxvsd6kmxPGAxdh.",
+                            PasswordHash = "$2a$11$RFDkauJYihKITM87AwMjfuk6eQK1R.XoHoAkL4DOtd.6c7MTnp1ry",
                             Rol = 1,
                             Usuario = "admin"
                         });

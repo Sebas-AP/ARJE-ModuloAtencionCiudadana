@@ -543,13 +543,13 @@ export const MapaScreen: React.FC<MapaScreenProps> = ({
                   style={{
                     fontSize: '13px',
                     fontWeight: 600,
-                    color: selectedReporte.cuadrillaAsignada
+                    color: selectedReporte.cuadrillaAsignadaNombre
                       ? 'var(--color-royal-blue)'
                       : 'var(--color-orange)',
                     marginTop: '2px',
                   }}
                 >
-                  {selectedReporte.cuadrillaAsignada || 'Sin asignar'}
+                  {selectedReporte.cuadrillaAsignadaNombre || 'Sin asignar'}
                 </div>
               </div>
             </div>

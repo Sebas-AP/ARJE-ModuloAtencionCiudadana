@@ -115,7 +115,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   // Pendientes sin asignar
   const pendientes = reportes.filter(
-    (r) => r.estatus === 'Pendiente' || !r.cuadrillaAsignada
+    (r) => r.estatus === 'Pendiente' || !r.cuadrillaAsignadaNombre
   );
   const pendientesCount = pendientes.length;
 

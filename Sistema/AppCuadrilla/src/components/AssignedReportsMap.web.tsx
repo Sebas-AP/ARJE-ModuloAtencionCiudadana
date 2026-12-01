@@ -111,7 +111,7 @@ export function AssignedReportsMap({
             icon={createReportIcon(marker.estatus, marker.id === selectedId)}
             eventHandlers={{ click: () => onSelectReporte(marker.id) }}
           >
-            <Popup>REP-{marker.id}</Popup>
+            <Popup>{marker.folio}</Popup>
           </Marker>
         ))}
 

@@ -5,7 +5,7 @@ import { CuadrillaCreacionDTO, EstatusCuadrilla, Sector, SECTOR_LABELS } from '.
 interface ModalNuevaCuadrillaProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (data: CuadrillaCreacionDTO & { telefonoContacto?: string; vehiculo?: string }) => Promise<void>;
+  onConfirm: (data: CuadrillaCreacionDTO) => Promise<void>;
 }
 
 export const ModalNuevaCuadrilla: React.FC<ModalNuevaCuadrillaProps> = ({
@@ -18,7 +18,7 @@ export const ModalNuevaCuadrilla: React.FC<ModalNuevaCuadrillaProps> = ({
   const [usuarioApp, setUsuarioApp] = useState('');
   const [password, setPassword] = useState('');
   const [vehiculo, setVehiculo] = useState('');
-  const [telefonoContacto, setTelefonoContacto] = useState('');
+  const [telefono, setTelefono] = useState('');
   const [sector, setSector] = useState<Sector | ''>('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,8 +42,8 @@ export const ModalNuevaCuadrilla: React.FC<ModalNuevaCuadrillaProps> = ({
         password: password.trim(),
         estatusDisponibilidad: EstatusCuadrilla.Disponible,
         sector: sector === '' ? undefined : sector,
-        vehiculo: vehiculo.trim() || 'Camioneta Utilitaria',
-        telefonoContacto: telefonoContacto.trim() || '449-000-0000',
+        vehiculo: vehiculo.trim() || undefined,
+        telefono: telefono.trim() || undefined,
       });
       onClose();
     } catch (err: any) {
@@ -273,8 +273,8 @@ export const ModalNuevaCuadrilla: React.FC<ModalNuevaCuadrillaProps> = ({
               </label>
               <input
                 type="text"
-                value={telefonoContacto}
-                onChange={(e) => setTelefonoContacto(e.target.value)}
+                value={telefono}
+                onChange={(e) => setTelefono(e.target.value)}
                 placeholder="449-123-4567"
                 style={{
                   width: '100%',

@@ -8,7 +8,7 @@ import {
   ClipboardList,
   Users,
 } from 'lucide-react';
-import { ReporteDTO, CuadrillaDTO, EstatusReporte } from '../types';
+import { ReporteDTO, CuadrillaDTO, EstatusReporte, Sector, SECTOR_LABELS } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { PrioridadBadge } from '../components/PrioridadBadge';
 
@@ -82,8 +82,7 @@ export const ReportesScreen: React.FC<ReportesScreenProps> = ({
         else if (filterPrioridad === 'baja') matchPrioridad = pStr.includes('baj') || pStr === '1';
       }
 
-      const sectorNum = String((r.id % 15) + 1);
-      const matchSector = filterSector === 'todos' || sectorNum === filterSector;
+      const matchSector = filterSector === 'todos' || String(r.sector ?? '') === filterSector;
 
       return matchBusqueda && matchEstado && matchCat && matchPrioridad && matchSector;
     });
@@ -326,9 +325,9 @@ export const ReportesScreen: React.FC<ReportesScreenProps> = ({
               }}
             >
               <option value="todos">Sector</option>
-              {['2', '5', '10', '11', '12', '15'].map((s) => (
-                <option key={s} value={s}>
-                  Sector {s}
+              {Object.values(Sector).map((s) => (
+                <option key={s} value={String(s)}>
+                  {SECTOR_LABELS[s]}
                 </option>
               ))}
             </select>
@@ -446,7 +445,7 @@ export const ReportesScreen: React.FC<ReportesScreenProps> = ({
                 background: 'var(--gradient-table-header, linear-gradient(180deg, #F8FAFD 0%, #EDF3FC 100%))',
               }}
             >
-              <th style={{ padding: '14px 20px', width: '60px' }}>ID</th>
+              <th style={{ padding: '14px 20px', width: '100px' }}>Folio</th>
               <th style={{ padding: '14px 20px' }}>Categoría</th>
               <th style={{ padding: '14px 20px', width: '130px' }}>Prioridad</th>
               <th style={{ padding: '14px 20px' }}>Tiempo</th>
@@ -472,9 +471,8 @@ export const ReportesScreen: React.FC<ReportesScreenProps> = ({
                 </td>
               </tr>
             ) : (
-              filteredReportes.map((rep, idx) => {
-                const idDisplay = String(idx + 1).padStart(2, '0');
-                const sectorDisplay = rep.id ? String((rep.id % 15) + 1) : '10';
+              filteredReportes.map((rep) => {
+                const sectorDisplay = rep.sector ? SECTOR_LABELS[rep.sector] : '—';
                 const isResuelto =
                   rep.estatus === EstatusReporte.Completado ||
                   rep.estatus === EstatusReporte.Cerrado ||
@@ -507,7 +505,7 @@ export const ReportesScreen: React.FC<ReportesScreenProps> = ({
                         fontWeight: 700,
                       }}
                     >
-                      {idDisplay}
+                      {rep.folio}
                     </td>
 
                     {/* Categoría con Agente IA */}

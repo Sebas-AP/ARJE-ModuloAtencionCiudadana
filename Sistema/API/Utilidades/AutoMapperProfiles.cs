@@ -15,6 +15,7 @@ public class AutoMapperProfiles : Profile
     {
         CreateMap<Reporte, ReporteDTO>()
             .ForMember(d => d.CuadrillaAsignadaNombre, o => o.MapFrom(s => s.CuadrillaAsignada != null ? s.CuadrillaAsignada.Nombre : null))
+            .ForMember(d => d.Sector, o => o.MapFrom(s => s.CuadrillaAsignada != null ? s.CuadrillaAsignada.Sector : (Sector?)null))
             .ForMember(d => d.TotalEvidencias, o => o.MapFrom(s => s.Evidencias.Count))
             .AfterMap((_, destino) =>
             {
@@ -24,6 +25,7 @@ public class AutoMapperProfiles : Profile
 
         CreateMap<Reporte, ReporteDetalleDTO>()
             .ForMember(d => d.CuadrillaAsignadaNombre, o => o.MapFrom(s => s.CuadrillaAsignada != null ? s.CuadrillaAsignada.Nombre : null))
+            .ForMember(d => d.Sector, o => o.MapFrom(s => s.CuadrillaAsignada != null ? s.CuadrillaAsignada.Sector : (Sector?)null))
             .ForMember(d => d.CuadrillaSupervisoraNombre, o => o.MapFrom(s => s.CuadrillaSupervisora != null ? s.CuadrillaSupervisora.Nombre : null))
             .ForMember(d => d.TotalEvidencias, o => o.MapFrom(s => s.Evidencias.Count))
             .AfterMap((_, destino) =>

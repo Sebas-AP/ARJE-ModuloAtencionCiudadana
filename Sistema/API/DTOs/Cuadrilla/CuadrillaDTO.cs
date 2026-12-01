@@ -11,4 +11,6 @@ public class CuadrillaDTO
     public EstatusCuadrilla EstatusDisponibilidad { get; set; }
     public int ReportesAsignadosCount { get; set; }
     public Sector? Sector { get; set; }
+    public string? Vehiculo { get; set; }
+    public string? Telefono { get; set; }
 }

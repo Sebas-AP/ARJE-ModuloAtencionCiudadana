@@ -118,6 +118,7 @@ export interface ReportePublicoDTO {
   fechaRecibido: string;
   estatus: EstatusReporte;
   tiempoEstimado?: number;
+  tiempoEstimadoUnidad?: number; // 1 = Horas, 2 = Dias
   numeroContrato?: string;
   nombreCiudadano?: string;
   evidencias: EvidenciaPublicoDTO[];

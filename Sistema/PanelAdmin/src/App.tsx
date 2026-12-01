@@ -307,9 +307,7 @@ export function App() {
     }
   };
 
-  const handleNuevaCuadrillaConfirm = async (
-    data: CuadrillaCreacionDTO & { telefonoContacto?: string; vehiculo?: string }
-  ) => {
+  const handleNuevaCuadrillaConfirm = async (data: CuadrillaCreacionDTO) => {
     try {
       const nueva = await cuadrillasService.create(data);
       setCuadrillas((prev) => [...prev, nueva]);

@@ -5,6 +5,7 @@ namespace ARJE.Api.DTOs.Reporte;
 public class ReporteDTO
 {
     public int Id { get; set; }
+    public string Folio => $"FOL-{Id}-{NumeroContrato}";
     public TipoProblema TipoProblema { get; set; }
     public string? Categoria { get; set; }
     public double? ConfianzaIA { get; set; }
@@ -27,6 +28,7 @@ public class ReporteDTO
     public string? ComentariosResolucion { get; set; }
     public int? IdCuadrillaAsignada { get; set; }
     public string? CuadrillaAsignadaNombre { get; set; }
+    public Sector? Sector { get; set; }
     public int? IdCuadrillaSupervisora { get; set; }
     public string? NumeroContrato { get; set; }
     public string? NombreCiudadano { get; set; }

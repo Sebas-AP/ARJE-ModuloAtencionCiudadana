@@ -18,6 +18,7 @@ import { COLORS, SPACING, FONT_SIZES, FONT_WEIGHTS, BORDER_RADIUS, TIPO_PROBLEMA
 import { useConsultaPublica, useReportePublicoDetalle } from '../hooks/useReportes';
 import { ReportePublicoDTO, EstatusReporte } from '../types';
 import { parseFolio } from '../services/folioModel';
+import { formatTiempoEstimado } from '../utils/tiempo';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -116,9 +117,7 @@ export const ConsultaReportesScreen = () => {
   const getTiempoEstimado = (item: ReportePublicoDTO) => {
     if (item.estatus === EstatusReporte.Completado || item.estatus === EstatusReporte.Cerrado) return 'Completado';
     if (item.tiempoEstimado == null) return 'Por definir';
-    if (item.tiempoEstimado < 60) return `${item.tiempoEstimado} min`;
-    const horas = item.tiempoEstimado / 60;
-    return `${Number.isInteger(horas) ? horas : horas.toFixed(1)} h`;
+    return formatTiempoEstimado(item.tiempoEstimado, item.tiempoEstimadoUnidad);
   };
 
   const formatFecha = (isoString?: string) => {
@@ -141,6 +140,7 @@ export const ConsultaReportesScreen = () => {
     const folioStr = item.folio;
 
     const tituloProblema =
+      item.categoria ||
       TIPO_PROBLEMA_LABELS[item.tipoProblema as keyof typeof TIPO_PROBLEMA_LABELS] ||
       item.descripcion.slice(0, 30) ||
       'Incidencia de agua';

@@ -246,13 +246,13 @@ export const MapView: React.FC<MapViewProps> = ({
             key={`rep-${rep.id}`}
             position={[rep.latitud, rep.longitud]}
             icon={createReportIcon(rep.estatus, rep.id)}
-            title={`Reporte ${rep.folio || rep.id}`}
+            title={`Reporte ${rep.folio}`}
           >
             <Popup>
               <div style={{ minWidth: '220px', padding: '4px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <strong style={{ color: '#253C96', fontSize: '14px' }}>
-                    {rep.folio || `Reporte #${rep.id}`}
+                    {rep.folio}
                   </strong>
                   <StatusBadge estatus={rep.estatus} size="sm" />
                 </div>

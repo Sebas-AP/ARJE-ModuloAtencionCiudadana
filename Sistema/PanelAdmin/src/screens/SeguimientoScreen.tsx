@@ -252,7 +252,7 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
             borderRadius: '6px',
           }}
         >
-          Folio: {currentReporte?.folio || `REP-${currentReporte?.id || reporte.id}`}
+          Folio: {currentReporte?.folio || reporte.folio}
         </span>
       </div>
 

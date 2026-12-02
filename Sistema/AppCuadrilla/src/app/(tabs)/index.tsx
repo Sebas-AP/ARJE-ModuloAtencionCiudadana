@@ -18,7 +18,7 @@ import { isActiveAssignedStatus } from '../../services/fieldApiContract';
 import { APP_THEME } from '../../theme/appTheme';
 
 const filters: { value: ReportStatusFilter; label: string }[] = [
-  { value: 'all', label: 'Todos' }, { value: 'inProgress', label: 'En proceso' }, { value: 'pending', label: 'Pendiente' }, { value: 'completed', label: 'Completado' },
+  { value: 'all', label: 'Todos' }, { value: 'inProgress', label: 'En proceso' }, { value: 'pending', label: 'Pendiente' }, { value: 'completed', label: 'Resuelto' },
 ];
 
 export default function ReportesScreen() {

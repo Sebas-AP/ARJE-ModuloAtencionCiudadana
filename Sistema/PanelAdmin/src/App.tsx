@@ -51,6 +51,8 @@ export function App() {
     defaultTabForRole(authService.getCurrentUser()?.rol as string | undefined)
   );
   const [selectedReporteId, setSelectedReporteId] = useState<number | null>(null);
+  // Pestaña desde la que se abrió el seguimiento, para que "Volver" regrese ahí (no siempre a Reportes)
+  const [seguimientoReturnTab, setSeguimientoReturnTab] = useState<ScreenTab>('reportes');
 
   // Datos Operativos
   const [reportes, setReportes] = useState<ReporteDTO[]>([]);
@@ -176,6 +178,7 @@ export function App() {
   // Selección de reporte para seguimiento
   const handleSelectReporte = (id: number) => {
     if (!isTabAllowedForRole('seguimiento', currentUser?.rol as string | undefined)) return;
+    setSeguimientoReturnTab(currentTab);
     setSelectedReporteId(id);
     setCurrentTab('seguimiento');
   };
@@ -392,7 +395,14 @@ export function App() {
         <SeguimientoScreen
           reporte={currentReporte}
           cuadrillas={cuadrillas}
-          onBack={() => navigateTo(currentUser?.rol === 'Supervisor' ? 'cuadrillas' : 'reportes')}
+          onBack={() => navigateTo(seguimientoReturnTab)}
+          backLabel={
+            seguimientoReturnTab === 'mapa'
+              ? 'Volver al mapa'
+              : seguimientoReturnTab === 'cuadrillas'
+                ? 'Volver a cuadrillas'
+                : 'Volver a reportes'
+          }
           onOpenAsignarModal={(r) => setAsignarReporte(r)}
           onOpenCorregirModal={(r) => setCorregirReporte(r)}
           onOpenSupervisionModal={(r) => setSupervisionReporte(r)}

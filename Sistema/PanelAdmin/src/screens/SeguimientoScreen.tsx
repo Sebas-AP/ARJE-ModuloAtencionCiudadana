@@ -16,7 +16,7 @@ import {
   ChevronRight,
   Pencil,
 } from 'lucide-react';
-import { ReporteDTO, CuadrillaDTO, EstatusReporte, EvidenciaDTO, ReporteDetalleDTO, UsuarioDTO } from '../types';
+import { ReporteDTO, CuadrillaDTO, EstatusReporte, EstatusCuadrilla, EvidenciaDTO, ReporteDetalleDTO, UsuarioDTO } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { PrioridadBadge } from '../components/PrioridadBadge';
 import { MapView, type MapFocusTarget } from '../components/MapView';
@@ -29,6 +29,7 @@ interface SeguimientoScreenProps {
   reporte: ReporteDTO;
   cuadrillas: CuadrillaDTO[];
   onBack: () => void;
+  backLabel?: string;
   onOpenAsignarModal: (reporte: ReporteDTO) => void;
   onOpenCorregirModal: (reporte: ReporteDTO) => void;
   onOpenSupervisionModal: (reporte: ReporteDTO) => void;
@@ -40,6 +41,7 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
   reporte,
   cuadrillas,
   onBack,
+  backLabel = 'Volver a reportes',
   onOpenAsignarModal,
   onOpenCorregirModal,
   onOpenSupervisionModal,
@@ -227,7 +229,7 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
           onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
         >
           <ArrowLeft size={16} />
-          <span>Volver a reportes</span>
+          <span>{backLabel}</span>
         </button>
 
         <h1
@@ -809,7 +811,7 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                 </option>
                 {cuadrillas.map((c) => (
                   <option key={c.id} value={c.nombre}>
-                    {c.nombre} ({c.disponible ? 'Disponible' : 'En servicio'})
+                    {c.nombre} ({c.estatusDisponibilidad === EstatusCuadrilla.Disponible ? 'Disponible' : 'En servicio'})
                   </option>
                 ))}
               </select>

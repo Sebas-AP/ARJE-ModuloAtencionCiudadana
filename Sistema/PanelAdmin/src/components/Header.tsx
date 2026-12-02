@@ -132,7 +132,9 @@ export const Header: React.FC<HeaderProps> = ({
         padding: isMobile ? '0 14px' : isCompact ? '0 18px' : '0 28px',
         position: 'sticky',
         top: 0,
-        zIndex: 40,
+        // Por encima de los panes/controles de Leaflet (hasta ~1000) y del drawer del mapa,
+        // para que los dropdowns del header (alertas, usuario) no queden detrás del mapa.
+        zIndex: 1100,
         boxShadow: 'var(--shadow-sm)',
         fontFamily: "var(--font-family-base, 'Inria Sans', sans-serif)",
       }}

@@ -144,8 +144,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           const Icon = item.icon;
           const isActive =
             currentTab === item.id ||
-            (currentTab === 'seguimiento' && item.id === 'reportes') ||
-            (currentTab === 'mapa' && item.id === 'dashboard');
+            (currentTab === 'seguimiento' && item.id === 'reportes');
 
           return (
             <button

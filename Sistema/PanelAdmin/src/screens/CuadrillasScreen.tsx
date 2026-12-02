@@ -139,13 +139,13 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
                 borderRadius: '6px',
                 border: '1px solid #CBD5E1',
                 backgroundColor: '#FFFFFF',
-                color: selectedCuadrilla.disponible ? '#F36B2E' : '#22C55E',
+                color: selectedCuadrilla.estatusDisponibilidad === EstatusCuadrilla.Disponible ? '#F36B2E' : '#22C55E',
                 fontWeight: 600,
                 fontSize: '12.5px',
                 cursor: 'pointer',
               }}
             >
-              {selectedCuadrilla.disponible ? 'Poner en mantenimiento' : 'Marcar disponible'}
+              {selectedCuadrilla.estatusDisponibilidad === EstatusCuadrilla.Disponible ? 'Poner en mantenimiento' : 'Marcar disponible'}
             </button>
           )}
         </div>

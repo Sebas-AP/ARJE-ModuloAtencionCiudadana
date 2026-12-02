@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SyncStatus } from '../../components/SyncStatus';
 import { useFieldSync } from '../../hooks/useFieldSync';
@@ -24,8 +24,10 @@ export default function TabsLayout() {
           backgroundColor: APP_THEME.colors.surface,
           borderTopWidth: 1,
           borderTopColor: APP_THEME.colors.border,
-          height: 65,
-          paddingBottom: 10,
+          // En web no hay inset de safe-area que absorba el paddingBottom nativo,
+          // así que ese espacio le resta alto disponible al label y lo corta.
+          height: Platform.OS === 'web' ? 70 : 65,
+          paddingBottom: Platform.OS === 'web' ? 6 : 10,
         },
         tabBarItemStyle: {
           paddingVertical: 4,

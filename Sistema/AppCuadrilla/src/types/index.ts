@@ -95,7 +95,7 @@ export const EstatusReporteLabels: Record<number, string> = {
   2: 'Asignado',
   3: 'Levantando información',
   4: 'En proceso',
-  5: 'Completado',
+  5: 'Resuelto',
   6: 'En supervisión',
   7: 'Cerrado',
 };

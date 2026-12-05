@@ -96,6 +96,39 @@ public class ReporteCreacionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Reporte_sin_coordenadas_ni_direccion_devuelve_bad_request()
+    {
+        using var response = await client.PostAsJsonAsync("api/reportes", new
+        {
+            tipoProblema = 1, descripcion = "Fuga en vía pública", latitud = 0, longitud = 0,
+            numeroContrato = "A12345", nombreCiudadano = "Juan Pérez", telefonoCiudadano = "5512345678"
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reporte_sin_coordenadas_con_direccion_se_crea_y_devuelve_la_direccion()
+    {
+        using var response = await client.PostAsJsonAsync("api/reportes", new
+        {
+            tipoProblema = 1, descripcion = "Fuga en vía pública", latitud = 0, longitud = 0,
+            direccion = "Av. Convención 123, Col. Centro",
+            numeroContrato = "A12345", nombreCiudadano = "Juan Pérez", telefonoCiudadano = "5512345678"
+        });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var dto = await response.Content.ReadFromJsonAsync<ReporteCiudadanoRespuesta>();
+        Assert.NotNull(dto);
+        Assert.Equal("Av. Convención 123, Col. Centro", dto!.Direccion);
+
+        using var scope = app.Services.CreateScope();
+        var reporte = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Reportes.FindAsync(dto.Id);
+        Assert.NotNull(reporte);
+        Assert.Equal("Av. Convención 123, Col. Centro", reporte!.Direccion);
+    }
+
+    [Fact]
     public async Task Reporte_valido_devuelve_folio_compuesto_y_conserva_prioridad_del_clasificador()
     {
         using var response = await client.PostAsJsonAsync("api/reportes", new
@@ -158,5 +191,6 @@ public class ReporteCreacionTests : IAsyncLifetime
         public string Folio { get; set; } = string.Empty;
         public TipoProblema TipoProblema { get; set; }
         public string? Categoria { get; set; }
+        public string? Direccion { get; set; }
     }
 }

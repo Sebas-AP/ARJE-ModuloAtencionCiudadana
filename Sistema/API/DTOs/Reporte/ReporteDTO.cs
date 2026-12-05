@@ -20,6 +20,7 @@ public class ReporteDTO
     public EstatusReporte Estatus { get; set; }
     public decimal? TiempoEstimado { get; set; }
     public UnidadTiempoEstimado? TiempoEstimadoUnidad { get; set; }
+    public DateTime? FechaProgramada { get; set; }
     public MotivoEnProceso? MotivoEnProceso { get; set; }
     public string? MotivoEnProcesoDetalle { get; set; }
     public MotivoResolucion? MotivoResolucion { get; set; }
@@ -32,5 +33,6 @@ public class ReporteDTO
     public int? IdCuadrillaSupervisora { get; set; }
     public string? NumeroContrato { get; set; }
     public string? NombreCiudadano { get; set; }
+    public string? Direccion { get; set; }
     public int TotalEvidencias { get; set; }
 }

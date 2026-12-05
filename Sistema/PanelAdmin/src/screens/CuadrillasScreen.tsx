@@ -1,13 +1,17 @@
-import React, { useState, useMemo, useRef } from 'react';
-import { Eye, ArrowLeft, MapPin, User, Plus, Truck, ChevronRight } from 'lucide-react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { ArrowLeft, Plus, ChevronRight, Search, Eye, RotateCcw } from 'lucide-react';
 import { CuadrillaDTO, ReporteDTO, EstatusCuadrilla, UsuarioDTO } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
+import { PrioridadBadge } from '../components/PrioridadBadge';
 import { MapView, type MapFocusTarget } from '../components/MapView';
 import { UserBlobatar } from '../components/UserBlobatar';
 import { useUbicacionesCuadrillas } from '../hooks/useUbicacionesCuadrillas';
 import { toCrewMapPositions } from '../services/ubicacionesModel';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { groupCuadrillasBySector } from '../services/cuadrillasSectorModel';
+import { reportesService } from '../services/reportesService';
+import { formatAtencionResumen } from '../utils/atencion';
+import { ESTADO_GRUPO_OPTIONS } from '../utils/reporteFiltros';
 
 interface CuadrillasScreenProps {
   cuadrillas: CuadrillaDTO[];
@@ -28,8 +32,8 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
   onSelectReporte,
   currentUser,
 }) => {
-  // El Supervisor es de solo lectura: no ve acciones que la API le rechazaría.
   const puedeOperar = currentUser?.rol !== 'Supervisor';
+  const isSupervisor = currentUser?.rol === 'Supervisor';
   const [selectedCuadrilla, setSelectedCuadrilla] = useState<CuadrillaDTO | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | undefined>();
   const focusRequestId = useRef(0);
@@ -40,6 +44,71 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
       : [],
     [posiciones, selectedCuadrilla],
   );
+
+  // Supervisor: reportes de cuadrilla con filtros/paginación backend
+  const [crewReportes, setCrewReportes] = useState<ReporteDTO[]>([]);
+  const [crewTotal, setCrewTotal] = useState(0);
+  const [crewPage, setCrewPage] = useState(1);
+  const [crewLoading, setCrewLoading] = useState(false);
+  const [crewSearch, setCrewSearch] = useState('');
+  const [crewEstado, setCrewEstado] = useState<string>('todos');
+  const [crewPrioridad, setCrewPrioridad] = useState<string>('todas');
+  const [crewCategoria, setCrewCategoria] = useState<string>('todas');
+  const [crewOrden, setCrewOrden] = useState<'recientes' | 'prioridad' | 'fecha_asc'>('recientes');
+  const crewPageSize = 10;
+
+  const categoriasDisponibles = useMemo(() => {
+    const set = new Set<string>();
+    reportes.forEach((r) => {
+      if (!r.categoria) return;
+      if (selectedCuadrilla && r.idCuadrillaAsignada !== selectedCuadrilla.id) return;
+      set.add(r.categoria);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [reportes, selectedCuadrilla]);
+
+  const loadCrewReportes = useCallback(async () => {
+    if (!selectedCuadrilla || !isSupervisor) return;
+    setCrewLoading(true);
+    try {
+      const filtros: any = {
+        pagina: crewPage,
+        registrosPorPagina: crewPageSize,
+        idCuadrillaAsignada: selectedCuadrilla.id,
+        ordenarPor: crewOrden,
+        ordenarPorPrioridad: crewOrden === 'prioridad',
+      };
+      if (crewSearch.trim()) filtros.busqueda = crewSearch.trim();
+      if (crewEstado !== 'todos') filtros.estatusGrupo = crewEstado;
+      if (crewPrioridad !== 'todas') filtros.prioridad = crewPrioridad;
+      if (crewCategoria !== 'todas') filtros.categoria = crewCategoria;
+      const res = await reportesService.getAll(filtros);
+      setCrewReportes(res.data || []);
+      setCrewTotal(res.total || 0);
+    } catch {
+      setCrewReportes([]);
+      setCrewTotal(0);
+    } finally {
+      setCrewLoading(false);
+    }
+  }, [selectedCuadrilla, isSupervisor, crewPage, crewSearch, crewEstado, crewPrioridad, crewCategoria, crewOrden]);
+
+  useEffect(() => { void loadCrewReportes(); }, [loadCrewReportes]);
+  useEffect(() => { setCrewPage(1); }, [crewSearch, crewEstado, crewPrioridad, crewCategoria, crewOrden, selectedCuadrilla?.id]);
+
+  const resetCrewFiltros = () => {
+    setCrewSearch('');
+    setCrewEstado('todos');
+    setCrewPrioridad('todas');
+    setCrewCategoria('todas');
+    setCrewOrden('recientes');
+  };
+  const hasCrewFiltros =
+    crewSearch.trim() !== '' ||
+    crewEstado !== 'todos' ||
+    crewPrioridad !== 'todas' ||
+    crewCategoria !== 'todas' ||
+    crewOrden !== 'recientes';
 
   const centrarCuadrilla = () => {
     const crew = crewPositions[0];
@@ -60,11 +129,13 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
 
   // Si hay una cuadrilla seleccionada, mostrar la pantalla de detalle de Figma ("Cuadrilla 1")
   if (selectedCuadrilla) {
-    const reportesDeCuadrilla = reportes.filter(
-      (r) =>
-        r.idCuadrillaAsignada === selectedCuadrilla.id ||
-        r.cuadrillaAsignadaNombre === selectedCuadrilla.nombre
-    );
+    const reportesDeCuadrilla = isSupervisor
+      ? crewReportes
+      : reportes.filter(
+          (r) =>
+            r.idCuadrillaAsignada === selectedCuadrilla.id ||
+            r.cuadrillaAsignadaNombre === selectedCuadrilla.nombre
+        );
 
     // Parsear miembros
     const miembros: { nombre: string; cargo: string }[] = (() => {
@@ -152,19 +223,65 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
 
         {/* 1. Reportes Asignados (Figma: chips con nombre y estado) */}
         <div>
-          <h3
-            style={{
-              fontSize: '16px',
-              fontWeight: 700,
-              color: '#19244E',
-              marginBottom: '12px',
-            }}
-          >
-            Reportes asignados
-          </h3>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '12px', flexWrap: 'wrap' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#19244E', margin: 0 }}>
+              Reportes de la cuadrilla
+            </h3>
+            {isSupervisor && <span style={{ fontSize: '12px', color: '#64748B' }}>{crewTotal} reporte(s)</span>}
+          </div>
+
+          {isSupervisor && (
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+              <div style={{ position: 'relative', flex: '1 1 220px' }}>
+                <Search size={14} color="#64748B" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  value={crewSearch}
+                  onChange={(e) => setCrewSearch(e.target.value)}
+                  placeholder="Buscar folio, descripción, dirección..."
+                  style={{ width: '100%', padding: '8px 10px 8px 30px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: 13 }}
+                />
+              </div>
+              <select value={crewEstado} onChange={(e) => setCrewEstado(e.target.value)} style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: 13 }}>
+                <option value="todos">Estado (Todos)</option>
+                {ESTADO_GRUPO_OPTIONS.filter((opcion) => opcion.value !== 'todos').map((opcion) => (
+                  <option key={opcion.value} value={opcion.value}>{opcion.label}</option>
+                ))}
+              </select>
+              <select value={crewPrioridad} onChange={(e) => setCrewPrioridad(e.target.value)} style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: 13 }}>
+                <option value="todas">Prioridad (Todas)</option>
+                <option value="critica">🔴 Crítica</option>
+                <option value="alta">🟠 Alta</option>
+                <option value="media">🟡 Media</option>
+                <option value="baja">🟢 Baja</option>
+              </select>
+              <select value={crewCategoria} onChange={(e) => setCrewCategoria(e.target.value)} style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: 13, maxWidth: 190 }}>
+                <option value="todas">Categoría (Todas)</option>
+                {categoriasDisponibles.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+              <select value={crewOrden} onChange={(e) => setCrewOrden(e.target.value as any)} style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: 13 }}>
+                <option value="recientes">Más recientes</option>
+                <option value="fecha_asc">Más antiguos</option>
+                <option value="prioridad">Prioridad</option>
+              </select>
+              {hasCrewFiltros && (
+                <button
+                  type="button"
+                  onClick={resetCrewFiltros}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '8px 10px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0057D9', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+                >
+                  <RotateCcw size={13} />
+                  Limpiar
+                </button>
+              )}
+            </div>
+          )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {reportesDeCuadrilla.length === 0 ? (
+            {crewLoading && isSupervisor ? (
+              <div style={{ padding: '16px', backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', color: '#64748B', fontSize: '13px' }}>Cargando reportes...</div>
+            ) : reportesDeCuadrilla.length === 0 ? (
               <div
                 style={{
                   padding: '16px',
@@ -175,10 +292,16 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
                   fontSize: '13px',
                 }}
               >
-                Esta cuadrilla no tiene reportes activos asignados actualmente.
+                {isSupervisor ? 'No hay reportes para esta cuadrilla con los filtros seleccionados.' : 'Esta cuadrilla no tiene reportes activos asignados actualmente.'}
               </div>
             ) : (
-              reportesDeCuadrilla.map((rep) => (
+              reportesDeCuadrilla.map((rep) => {
+                const resumenAtencion = formatAtencionResumen(rep);
+                const detalle =
+                  [rep.direccion, resumenAtencion === 'Sin programar' ? null : resumenAtencion]
+                    .filter(Boolean)
+                    .join(' · ') || 'Sin dirección de referencia';
+                return (
                 <div
                   key={rep.id}
                   onClick={() => onSelectReporte(rep.id)}
@@ -194,17 +317,32 @@ export const CuadrillasScreen: React.FC<CuadrillasScreenProps> = ({
                     cursor: 'pointer',
                   }}
                 >
-                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#19244E' }}>
-                    {rep.categoria || rep.descripcion}
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#19244E' }}>
+                      {rep.folio || `#${rep.id}`} · {rep.categoria || rep.descripcion}
+                    </span>
+                    <span style={{ fontSize: '12px', color: '#64748B', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {detalle}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                    {isSupervisor && <PrioridadBadge prioridad={rep.prioridad} size="sm" />}
                     <StatusBadge estatus={rep.estatus} size="sm" />
                     <ChevronRight size={16} color="#94A3B8" />
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
+
+          {isSupervisor && crewTotal > crewPageSize && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 12 }}>
+              <button disabled={crewPage <= 1} onClick={() => setCrewPage((p) => Math.max(1, p - 1))} style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid #CBD5E1', background: '#fff', cursor: crewPage <= 1 ? 'not-allowed' : 'pointer' }}>Anterior</button>
+              <span style={{ fontSize: 12, color: '#64748B' }}>Página {crewPage} de {Math.max(1, Math.ceil(crewTotal / crewPageSize))}</span>
+              <button disabled={crewPage >= Math.ceil(crewTotal / crewPageSize)} onClick={() => setCrewPage((p) => p + 1)} style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid #CBD5E1', background: '#fff', cursor: crewPage >= Math.ceil(crewTotal / crewPageSize) ? 'not-allowed' : 'pointer' }}>Siguiente</button>
+            </div>
+          )}
         </div>
 
         {/* 2. Última Ubicación Registrada (Figma: Mapa) */}

@@ -146,7 +146,20 @@ export const ReporteDetalleScreen = () => {
               <Text style={[styles.infoCardValue, styles.infoCardValueAccent]}>{formatTiempoEstimado(reporte.tiempoEstimado, reporte.tiempoEstimadoUnidad)}</Text>
             </View>
           )}
+          {!!reporte.fechaProgramada && (
+            <View style={styles.infoCardCol}>
+              <Text style={[styles.infoCardLabel, styles.infoCardLabelRight]}>Fecha de atención</Text>
+              <Text style={[styles.infoCardValue, styles.infoCardValueAccent]}>{formatDate(reporte.fechaProgramada)}</Text>
+            </View>
+          )}
         </View>
+
+        {!!reporte.direccion && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Dirección de referencia</Text>
+            <Text style={styles.description}>{reporte.direccion}</Text>
+          </View>
+        )}
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Descripción del reporte</Text>
@@ -155,11 +168,13 @@ export const ReporteDetalleScreen = () => {
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Ubicación</Text>
-          <Text style={styles.coords}>{reporte.latitud.toFixed(6)}, {reporte.longitud.toFixed(6)}</Text>
           {isValidReportCoordinate({ latitud: reporte.latitud, longitud: reporte.longitud }) ? (
-            <View style={styles.locationMap}>
-              <ReporteLocationMap coordinate={{ latitud: reporte.latitud, longitud: reporte.longitud }} editable={false} />
-            </View>
+            <>
+              <Text style={styles.coords}>{reporte.latitud.toFixed(6)}, {reporte.longitud.toFixed(6)}</Text>
+              <View style={styles.locationMap}>
+                <ReporteLocationMap coordinate={{ latitud: reporte.latitud, longitud: reporte.longitud }} editable={false} />
+              </View>
+            </>
           ) : (
             <Text style={styles.emptyText}>Ubicación no disponible</Text>
           )}
@@ -258,6 +273,8 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 11, fontWeight: FONT_WEIGHTS.semibold },
   infoCard: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
     justifyContent: 'space-between',
     backgroundColor: COLORS.surface,
     borderRadius: BORDER_RADIUS.xl,

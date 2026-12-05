@@ -194,7 +194,9 @@ export function App() {
     idCuadrilla: number,
     tiempoEstimado?: number,
     unidad?: number,
-    cuadrillaNombre?: string
+    cuadrillaNombre?: string,
+    fechaProgramada?: string,
+    limpiarFechaProgramada?: boolean
   ) => {
     if (!asignarReporte) return;
     try {
@@ -202,9 +204,10 @@ export function App() {
         idCuadrilla,
         tiempoEstimado,
         unidad,
+        fechaProgramada,
+        limpiarFechaProgramada,
       });
 
-      // Actualizar estado local
       setReportes((prev) =>
         prev.map((r) =>
           r.id === asignarReporte.id
@@ -214,8 +217,11 @@ export function App() {
                 idCuadrillaAsignada: idCuadrilla,
                 cuadrillaAsignada: cuadrillaNombre || 'Cuadrilla Asignada',
                 cuadrillaAsignadaNombre: cuadrillaNombre || 'Cuadrilla Asignada',
-                tiempoEstimado,
-                tiempoEstimadoUnidad: unidad,
+                tiempoEstimado: tiempoEstimado ?? r.tiempoEstimado,
+                tiempoEstimadoUnidad: tiempoEstimado != null ? (unidad ?? 1) : r.tiempoEstimadoUnidad,
+                fechaProgramada: limpiarFechaProgramada
+                  ? null
+                  : fechaProgramada ?? r.fechaProgramada ?? null,
               }
             : r
         )

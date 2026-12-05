@@ -50,15 +50,18 @@ public class ReportesController : ControllerBase
         [FromQuery] int pagina = 1,
         [FromQuery] int registrosPorPagina = 10,
         [FromQuery] EstatusReporte? estatus = null,
+        [FromQuery] string? estatusGrupo = null,
         [FromQuery] TipoProblema? tipoProblema = null,
         [FromQuery] string? categoria = null,
         [FromQuery] PrioridadReporte? prioridad = null,
         [FromQuery] bool ordenarPorPrioridad = false,
+        [FromQuery] string? ordenarPor = null,
         [FromQuery] int? idCuadrillaAsignada = null,
         [FromQuery] int? idCuadrillaSupervisora = null,
         [FromQuery] DateTime? fechaDesde = null,
         [FromQuery] DateTime? fechaHasta = null,
-        [FromQuery] string? numeroContrato = null)
+        [FromQuery] string? numeroContrato = null,
+        [FromQuery] string? busqueda = null)
     {
         var queryable = _context.Reportes
             .Include(r => r.CuadrillaAsignada)
@@ -91,6 +94,18 @@ public class ReportesController : ControllerBase
 
         if (estatus.HasValue)
             queryable = queryable.Where(r => r.Estatus == estatus.Value);
+
+        var grupo = (estatusGrupo ?? string.Empty).Trim().ToLowerInvariant();
+        if (grupo == "pendiente")
+            queryable = queryable.Where(r => r.Estatus == EstatusReporte.Nuevo);
+        else if (grupo is "en proceso" or "en_proceso" or "enproceso")
+            queryable = queryable.Where(r => r.Estatus == EstatusReporte.Asignado
+                || r.Estatus == EstatusReporte.LevantandoInformacion
+                || r.Estatus == EstatusReporte.EnProceso);
+        else if (grupo == "resuelto")
+            queryable = queryable.Where(r => r.Estatus == EstatusReporte.Completado
+                || r.Estatus == EstatusReporte.EnSupervision
+                || r.Estatus == EstatusReporte.Cerrado);
 
         if (tipoProblema.HasValue)
             queryable = queryable.Where(r => r.TipoProblema == tipoProblema.Value);
@@ -128,8 +143,23 @@ public class ReportesController : ControllerBase
                 EF.Functions.Like(r.NumeroContrato, $"%{nc}%"));
         }
 
-        if (ordenarPorPrioridad)
+        if (!string.IsNullOrWhiteSpace(busqueda))
+        {
+            var q = busqueda.Trim();
+            queryable = queryable.Where(r =>
+                EF.Functions.Like(r.Id.ToString(), $"%{q}%") ||
+                EF.Functions.Like(r.Descripcion, $"%{q}%") ||
+                (r.Categoria != null && EF.Functions.Like(r.Categoria, $"%{q}%")) ||
+                (r.Direccion != null && EF.Functions.Like(r.Direccion, $"%{q}%")) ||
+                (r.NumeroContrato != null && EF.Functions.Like(r.NumeroContrato, $"%{q}%")) ||
+                (r.NombreCiudadano != null && EF.Functions.Like(r.NombreCiudadano, $"%{q}%")));
+        }
+
+        var ordenar = (ordenarPor ?? string.Empty).Trim().ToLowerInvariant();
+        if (ordenarPorPrioridad || ordenar == "prioridad")
             queryable = queryable.OrderByDescending(r => r.Prioridad).ThenByDescending(r => r.FechaRecibido);
+        else if (ordenar == "fecha_asc" || ordenar == "antiguos")
+            queryable = queryable.OrderBy(r => r.FechaRecibido);
         else
             queryable = queryable.OrderByDescending(r => r.FechaRecibido);
 
@@ -289,6 +319,16 @@ public class ReportesController : ControllerBase
             return BadRequest(new { mensaje = "El teléfono debe ser un número válido de 10 dígitos" });
         }
 
+        var tieneCoordenadas = creacionDTO.Latitud is >= -90 and <= 90 && creacionDTO.Longitud is >= -180 and <= 180
+            && !(creacionDTO.Latitud == 0 && creacionDTO.Longitud == 0);
+        var direccion = creacionDTO.Direccion?.Trim();
+        if (!tieneCoordenadas && string.IsNullOrWhiteSpace(direccion))
+        {
+            return BadRequest(new { mensaje = "Proporciona una ubicación en el mapa o una dirección de referencia." });
+        }
+
+        creacionDTO.Direccion = string.IsNullOrWhiteSpace(direccion) ? null : direccion;
+
         var reporte = _mapper.Map<Reporte>(creacionDTO);
         reporte.FechaRecibido = DateTime.UtcNow;
         reporte.Estatus = EstatusReporte.Nuevo;
@@ -324,6 +364,7 @@ public class ReportesController : ControllerBase
             Descripcion = reporte.Descripcion,
             Latitud = reporte.Latitud,
             Longitud = reporte.Longitud,
+            Direccion = reporte.Direccion,
             FechaRecibido = reporte.FechaRecibido,
             Estatus = reporte.Estatus,
             NumeroContrato = reporte.NumeroContrato,
@@ -451,14 +492,45 @@ public class ReportesController : ControllerBase
             return BadRequest(new { mensaje = "La cuadrilla seleccionada no existe." });
         }
 
-        reporte.IdCuadrillaAsignada = dto.IdCuadrilla;
-        reporte.Estatus = EstatusReporte.Asignado;
+        if (dto.LimpiarFechaProgramada)
+        {
+            reporte.FechaProgramada = null;
+        }
+        else if (dto.FechaProgramada.HasValue)
+        {
+            var fechaProgramadaUtc = dto.FechaProgramada.Value.Kind switch
+            {
+                DateTimeKind.Utc => dto.FechaProgramada.Value,
+                DateTimeKind.Local => dto.FechaProgramada.Value.ToUniversalTime(),
+                // Los clientes que envían una fecha sin zona la expresan en la hora
+                // local de operación (centro de México, UTC-6).
+                _ => DateTime.SpecifyKind(dto.FechaProgramada.Value.AddHours(6), DateTimeKind.Utc)
+            };
+
+            var hoyLocal = DateTime.UtcNow.AddHours(-6).Date;
+            if (fechaProgramadaUtc.AddHours(-6).Date < hoyLocal)
+            {
+                return BadRequest(new { mensaje = "La fecha de atención no puede ser anterior a hoy." });
+            }
+
+            reporte.FechaProgramada = fechaProgramadaUtc;
+        }
 
         if (dto.TiempoEstimado.HasValue)
         {
+            var unidad = dto.Unidad ?? UnidadTiempoEstimado.Horas;
+            var limiteMaximo = unidad == UnidadTiempoEstimado.Dias ? 30 : 720;
+            if (dto.TiempoEstimado.Value < 1 || dto.TiempoEstimado.Value > limiteMaximo)
+            {
+                return BadRequest(new { mensaje = $"El tiempo estimado debe estar entre 1 y {limiteMaximo} {(unidad == UnidadTiempoEstimado.Dias ? "días" : "horas")}." });
+            }
+
             reporte.TiempoEstimado = dto.TiempoEstimado.Value;
-            reporte.TiempoEstimadoUnidad = dto.Unidad ?? UnidadTiempoEstimado.Horas;
+            reporte.TiempoEstimadoUnidad = unidad;
         }
+
+        reporte.IdCuadrillaAsignada = dto.IdCuadrilla;
+        reporte.Estatus = EstatusReporte.Asignado;
 
         cuadrilla.EstatusDisponibilidad = EstatusCuadrilla.Ocupada;
 
@@ -583,10 +655,26 @@ public class ReportesController : ControllerBase
     }
 
     [HttpGet("motivo-proceso/historial")]
-    [Authorize(Roles = "Administrador")]
+    [Authorize(Roles = "Administrador,Supervisor")]
     public async Task<ActionResult<List<HistorialMotivoEnProcesoDTO>>> GetHistorialMotivoEnProcesoGlobal()
     {
-        var historial = await _context.HistorialMotivosEnProceso
+        var queryable = _context.HistorialMotivosEnProceso.AsQueryable();
+
+        // El Supervisor solo puede consultar los motivos de los reportes de su sector.
+        if (_fieldOperationPolicy.IsSupervisor(User))
+        {
+            var sector = _fieldOperationPolicy.GetSupervisorSector(User);
+            if (sector == null)
+            {
+                return Forbid();
+            }
+
+            queryable = queryable.Where(h => h.Reporte != null
+                && h.Reporte.CuadrillaAsignada != null
+                && h.Reporte.CuadrillaAsignada.Sector == sector);
+        }
+
+        var historial = await queryable
             .OrderBy(h => h.FechaRegistro)
             .ToListAsync();
 
@@ -594,13 +682,25 @@ public class ReportesController : ControllerBase
     }
 
     [HttpGet("{id:int}/motivo-proceso/historial")]
-    [Authorize(Roles = "Administrador")]
+    [Authorize(Roles = "Administrador,Supervisor")]
     public async Task<ActionResult<List<HistorialMotivoEnProcesoDTO>>> GetHistorialMotivoEnProceso(int id)
     {
-        var existe = await _context.Reportes.AnyAsync(r => r.Id == id);
-        if (!existe)
+        var reporte = await _context.Reportes
+            .Include(r => r.CuadrillaAsignada)
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+        if (reporte == null)
         {
             return NotFound();
+        }
+
+        if (_fieldOperationPolicy.IsSupervisor(User))
+        {
+            var sector = _fieldOperationPolicy.GetSupervisorSector(User);
+            if (sector == null || reporte.CuadrillaAsignada?.Sector != sector)
+            {
+                return Forbid();
+            }
         }
 
         var historial = await _context.HistorialMotivosEnProceso
@@ -1012,6 +1112,8 @@ public class AsignarCuadrillaDTO
     public int IdCuadrilla { get; set; }
     public decimal? TiempoEstimado { get; set; }
     public UnidadTiempoEstimado? Unidad { get; set; }
+    public DateTime? FechaProgramada { get; set; }
+    public bool LimpiarFechaProgramada { get; set; }
 }
 
 public class ProgramarSupervisionDTO

@@ -11,6 +11,7 @@ import {
 import { ReporteDTO, CuadrillaDTO, EstatusReporte, Sector, SECTOR_LABELS } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { PrioridadBadge } from '../components/PrioridadBadge';
+import { ESTADO_GRUPO_OPTIONS, estadoGrupoCoincide, ordenarReportes, prioridadCoincide } from '../utils/reporteFiltros';
 
 interface ReportesScreenProps {
   reportes: ReporteDTO[];
@@ -56,69 +57,21 @@ export const ReportesScreen: React.FC<ReportesScreenProps> = ({
 
       let matchEstado = true;
       if (filterEstado !== 'todos') {
-        if (filterEstado === 'pendiente') matchEstado = r.estatus === EstatusReporte.Nuevo;
-        else if (filterEstado === 'en proceso')
-          matchEstado =
-            r.estatus === EstatusReporte.Asignado ||
-            r.estatus === EstatusReporte.LevantandoInformacion ||
-            r.estatus === EstatusReporte.EnProceso;
-        else if (filterEstado === 'resuelto')
-          matchEstado =
-            r.estatus === EstatusReporte.Completado ||
-            r.estatus === EstatusReporte.EnSupervision ||
-            r.estatus === EstatusReporte.Cerrado;
+        matchEstado = estadoGrupoCoincide(r.estatus, filterEstado);
       }
 
       const matchCat =
         filterCategoria === 'todas' ||
         (r.categoria && r.categoria.toLowerCase() === filterCategoria.toLowerCase());
 
-      let matchPrioridad = true;
-      if (filterPrioridad !== 'todas') {
-        const pStr = String(r.prioridad || '').toLowerCase();
-        if (filterPrioridad === 'critica') matchPrioridad = pStr.includes('crit') || pStr.includes('crít') || pStr === '4';
-        else if (filterPrioridad === 'alta') matchPrioridad = pStr.includes('alt') || pStr === '3';
-        else if (filterPrioridad === 'media') matchPrioridad = pStr.includes('med') || pStr === '2';
-        else if (filterPrioridad === 'baja') matchPrioridad = pStr.includes('baj') || pStr === '1';
-      }
+      const matchPrioridad = prioridadCoincide(r.prioridad, filterPrioridad);
 
       const matchSector = filterSector === 'todos' || String(r.sector ?? '') === filterSector;
 
       return matchBusqueda && matchEstado && matchCat && matchPrioridad && matchSector;
     });
 
-    if (ordenarPor === 'prioridad') {
-      const getWeight = (p?: any): number => {
-        if (!p) return 2;
-        if (p === 4 || p === '4') return 4;
-        if (p === 3 || p === '3') return 3;
-        if (p === 2 || p === '2') return 2;
-        if (p === 1 || p === '1') return 1;
-        const s = String(p).toLowerCase();
-        if (s.includes('crit') || s.includes('crít')) return 4;
-        if (s.includes('alt')) return 3;
-        if (s.includes('med')) return 2;
-        if (s.includes('baj')) return 1;
-        return 2;
-      };
-
-      list.sort((a, b) => {
-        const wa = getWeight(a.prioridad);
-        const wb = getWeight(b.prioridad);
-        if (wb !== wa) return wb - wa;
-        const da = new Date(a.fechaCreacion || a.fechaRecibido || 0).getTime();
-        const db = new Date(b.fechaCreacion || b.fechaRecibido || 0).getTime();
-        return db - da;
-      });
-    } else {
-      list.sort((a, b) => {
-        const da = new Date(a.fechaCreacion || a.fechaRecibido || 0).getTime();
-        const db = new Date(b.fechaCreacion || b.fechaRecibido || 0).getTime();
-        return db - da;
-      });
-    }
-
-    return list;
+    return ordenarReportes(list, ordenarPor === 'prioridad' ? 'prioridad' : 'recientes');
   }, [reportes, filterEstado, filterCategoria, filterPrioridad, filterSector, ordenarPor, busqueda]);
 
   const getTiempoTranscurrido = (fecha?: string) => {
@@ -231,9 +184,9 @@ export const ReportesScreen: React.FC<ReportesScreenProps> = ({
               }}
             >
               <option value="todos">Estado</option>
-              <option value="pendiente">Pendiente</option>
-              <option value="en proceso">En proceso</option>
-              <option value="resuelto">Resuelto</option>
+              {ESTADO_GRUPO_OPTIONS.filter((opcion) => opcion.value !== 'todos').map((opcion) => (
+                <option key={opcion.value} value={opcion.value}>{opcion.label}</option>
+              ))}
             </select>
             <ChevronDown
               size={14}

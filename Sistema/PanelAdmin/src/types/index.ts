@@ -182,6 +182,7 @@ export interface ReporteDTO {
   tiempoEstimado?: number; // en minutos u horas
   tiempoEstimadoHoras?: number;
   tiempoEstimadoUnidad?: number | null; // 1 = Horas, 2 = Días
+  fechaProgramada?: string | null;
   motivoEnProceso?: number | null;
   motivoEnProcesoDetalle?: string | null;
   motivoResolucion?: number | null;
@@ -247,8 +248,12 @@ export interface AsignarCuadrillaDTO {
   idCuadrilla: number;
   tiempoEstimado?: number;
   unidad?: number;
+  fechaProgramada?: string;
+  limpiarFechaProgramada?: boolean;
   IdCuadrilla?: number;
   TiempoEstimado?: number;
+  FechaProgramada?: string;
+  LimpiarFechaProgramada?: boolean;
 }
 
 export interface ProgramarSupervisionDTO {

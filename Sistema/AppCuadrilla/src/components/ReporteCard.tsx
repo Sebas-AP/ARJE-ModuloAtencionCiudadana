@@ -13,9 +13,15 @@ interface ReporteCardProps {
 export const ReporteCard: React.FC<ReporteCardProps> = ({ reporte, onPress }) => {
   const model = toReporteCardModel(reporte);
   const status = getReporteStatusVisual(reporte.estatus);
+  const fechaProgramada = reporte.fechaProgramada
+    ? new Date(reporte.fechaProgramada).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
+    : null;
+  const tiempoEstimado = reporte.tiempoEstimado != null
+    ? `${reporte.tiempoEstimado} ${reporte.tiempoEstimadoUnidad === 2 ? 'días' : 'horas'}`
+    : null;
 
   return (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${model.folio}, ${status.label}, ${model.category}, ${model.date}`} style={styles.card} onPress={onPress} activeOpacity={0.8}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${model.folio}, ${status.label}, ${model.category}, ${model.date}${fechaProgramada ? `, fecha de atención ${fechaProgramada}` : ''}${tiempoEstimado ? `, tiempo estimado ${tiempoEstimado}` : ''}`} style={styles.card} onPress={onPress} activeOpacity={0.8}>
       <View style={styles.header}>
         <View style={styles.folioContainer}>
           <Ionicons name="document-text-outline" size={16} color="#015FEB" />
@@ -29,6 +35,15 @@ export const ReporteCard: React.FC<ReporteCardProps> = ({ reporte, onPress }) =>
       <View style={styles.details}>
         <Text numberOfLines={1} style={styles.category}>{model.category}</Text>
         <Text numberOfLines={1} style={styles.date}>Fecha de registro: {model.date}</Text>
+        {fechaProgramada && (
+          <View style={styles.scheduleRow}>
+            <Ionicons name="calendar-outline" size={14} color="#B45309" />
+            <Text numberOfLines={1} style={styles.scheduleText}>Fecha de atención: {fechaProgramada}</Text>
+          </View>
+        )}
+        {tiempoEstimado && (
+          <Text numberOfLines={1} style={styles.estimateText}>Tiempo estimado: {tiempoEstimado}</Text>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -45,4 +60,7 @@ const styles = StyleSheet.create({
   details: { gap: 6 },
   category: { fontFamily: 'InriaSans_700Bold', fontSize: 16, lineHeight: 19, color: '#1D1B20' },
   date: { fontFamily: 'InriaSans_400Regular', fontSize: 13, lineHeight: 16, color: '#6B7280' },
+  scheduleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  scheduleText: { flex: 1, fontFamily: 'InriaSans_700Bold', fontSize: 13, lineHeight: 16, color: '#B45309' },
+  estimateText: { fontFamily: 'InriaSans_400Regular', fontSize: 13, lineHeight: 16, color: '#64748B', marginTop: 2 },
 });

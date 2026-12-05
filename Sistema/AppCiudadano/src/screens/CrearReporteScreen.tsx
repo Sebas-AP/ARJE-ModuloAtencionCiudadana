@@ -68,6 +68,7 @@ export const CrearReporteScreen = () => {
   const [numeroContrato, setNumeroContrato] = useState('');
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');
+  const [direccion, setDireccion] = useState('');
   const [paso1Error, setPaso1Error] = useState<string | null>(null);
 
   // Precargar los datos de contacto guardados en el Perfil
@@ -291,8 +292,9 @@ export const CrearReporteScreen = () => {
     }
 
     const coords = getConfirmedReportLocation(selectedCoordinate, locationConfirmed);
-    if (!coords) {
-      showAlert('Ubicación requerida', 'Selecciona y confirma la ubicación exacta del incidente antes de enviar.');
+    const direccionLimpia = direccion.trim();
+    if (!coords && direccionLimpia.length < 8) {
+      showAlert('Dirección requerida', 'Agrega una dirección de referencia cuando no puedas confirmar la ubicación en el mapa.');
       return;
     }
 
@@ -308,8 +310,9 @@ export const CrearReporteScreen = () => {
         tipoProblema: problema.tipoProblema,
         categoria: problemaSeleccionado,
         descripcion: descripcion.trim(),
-        latitud: coords.latitud,
-        longitud: coords.longitud,
+        latitud: coords?.latitud ?? 0,
+        longitud: coords?.longitud ?? 0,
+        direccion: direccionLimpia || undefined,
         numeroContrato: numeroContrato.trim(),
         nombreCiudadano: nombre.trim(),
         telefonoCiudadano: telefono.replace(/\D/g, ''),
@@ -580,7 +583,7 @@ export const CrearReporteScreen = () => {
                         {selectedCoordinate.latitud.toFixed(6)}, {selectedCoordinate.longitud.toFixed(6)}
                       </Text>
                     ) : (
-                      <Text style={styles.locationError}>Selecciona un punto en el mapa.</Text>
+                      <Text style={styles.locationError}>Selecciona un punto en el mapa o indica una dirección abajo.</Text>
                     )}
 
                     <TouchableOpacity
@@ -606,6 +609,31 @@ export const CrearReporteScreen = () => {
                         {locationConfirmed ? 'Ubicación confirmada' : 'Confirmar ubicación'}
                       </Text>
                     </TouchableOpacity>
+                  </View>
+
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.fieldLabel}>Dirección de referencia {locationConfirmed ? '(opcional)' : '*'}</Text>
+                    <View style={[styles.inputWrapper, styles.textAreaWrapper]}>
+                      <View style={[styles.inputIconContainer, { alignSelf: 'flex-start', paddingTop: 2 }]}>
+                        <Ionicons name="location-outline" size={19} color={COLORS.primary} />
+                      </View>
+                      <TextInput
+                        style={styles.textAreaInput}
+                        value={direccion}
+                        onChangeText={setDireccion}
+                        placeholder="Calle, número, colonia o referencia"
+                        placeholderTextColor={COLORS.textTertiary}
+                        multiline
+                        numberOfLines={3}
+                        maxLength={300}
+                        textAlignVertical="top"
+                      />
+                    </View>
+                    {!locationConfirmed && (
+                      <Text style={styles.locationHint}>
+                        Obligatoria si no confirmas la ubicación en el mapa.
+                      </Text>
+                    )}
                   </View>
 
                   {/* Sección: Adjuntos */}

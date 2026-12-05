@@ -213,6 +213,77 @@ public class ReportAdministrationAuthorizationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Administrator_puede_asignar_horas_y_fecha_de_atencion_a_la_vez()
+    {
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            jwt.GenerarTokenUsuario(new UsuarioSistema { Id = 7, Usuario = "admin", Rol = RolUsuario.Administrador }));
+        var fecha = DateTime.UtcNow.Date.AddDays(2).AddHours(15);
+
+        using var response = await client.PutAsJsonAsync("api/reportes/1/asignar", new
+        {
+            idCuadrilla = 1,
+            tiempoEstimado = 4,
+            unidad = 1,
+            fechaProgramada = fecha,
+        });
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        using var scope = app.Services.CreateScope();
+        var report = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Reportes.FindAsync(1);
+        Assert.NotNull(report);
+        Assert.Equal(4, report!.TiempoEstimado);
+        Assert.Equal(UnidadTiempoEstimado.Horas, report.TiempoEstimadoUnidad);
+        Assert.NotNull(report.FechaProgramada);
+        Assert.Equal(fecha.Date, report.FechaProgramada!.Value.Date);
+    }
+
+    [Fact]
+    public async Task Administrator_puede_quitar_la_fecha_de_atencion_sin_perder_las_horas()
+    {
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            jwt.GenerarTokenUsuario(new UsuarioSistema { Id = 7, Usuario = "admin", Rol = RolUsuario.Administrador }));
+        var fecha = DateTime.UtcNow.Date.AddDays(3).AddHours(15);
+
+        using var conFecha = await client.PutAsJsonAsync("api/reportes/1/asignar", new
+        {
+            idCuadrilla = 1,
+            tiempoEstimado = 6,
+            unidad = 1,
+            fechaProgramada = fecha,
+        });
+        Assert.Equal(HttpStatusCode.NoContent, conFecha.StatusCode);
+
+        using var sinFecha = await client.PutAsJsonAsync("api/reportes/1/asignar", new
+        {
+            idCuadrilla = 1,
+            tiempoEstimado = 6,
+            unidad = 1,
+            limpiarFechaProgramada = true,
+        });
+        Assert.Equal(HttpStatusCode.NoContent, sinFecha.StatusCode);
+
+        using var scope = app.Services.CreateScope();
+        var report = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Reportes.FindAsync(1);
+        Assert.NotNull(report);
+        Assert.Null(report!.FechaProgramada);
+        Assert.Equal(6, report.TiempoEstimado);
+    }
+
+    [Fact]
+    public async Task Administrator_no_puede_asignar_una_fecha_de_atencion_pasada()
+    {
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            jwt.GenerarTokenUsuario(new UsuarioSistema { Id = 7, Usuario = "admin", Rol = RolUsuario.Administrador }));
+
+        using var response = await client.PutAsJsonAsync("api/reportes/1/asignar", new
+        {
+            idCuadrilla = 1,
+            fechaProgramada = DateTime.UtcNow.AddDays(-2),
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Administrator_cannot_assign_a_report_to_a_missing_crew()
     {
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",

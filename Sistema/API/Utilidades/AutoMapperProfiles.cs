@@ -21,6 +21,7 @@ public class AutoMapperProfiles : Profile
             {
                 destino.FechaRecibido = FechaHoraUtc.Normalizar(destino.FechaRecibido);
                 destino.FechaSupervision = FechaHoraUtc.Normalizar(destino.FechaSupervision);
+                destino.FechaProgramada = FechaHoraUtc.Normalizar(destino.FechaProgramada);
             });
 
         CreateMap<Reporte, ReporteDetalleDTO>()
@@ -32,11 +33,16 @@ public class AutoMapperProfiles : Profile
             {
                 destino.FechaRecibido = FechaHoraUtc.Normalizar(destino.FechaRecibido);
                 destino.FechaSupervision = FechaHoraUtc.Normalizar(destino.FechaSupervision);
+                destino.FechaProgramada = FechaHoraUtc.Normalizar(destino.FechaProgramada);
             });
 
         CreateMap<Reporte, ReportePublicoDTO>()
             .ForMember(d => d.Evidencias, o => o.MapFrom(s => s.Evidencias))
-            .AfterMap((_, destino) => destino.FechaRecibido = FechaHoraUtc.Normalizar(destino.FechaRecibido));
+            .AfterMap((_, destino) =>
+            {
+                destino.FechaRecibido = FechaHoraUtc.Normalizar(destino.FechaRecibido);
+                destino.FechaProgramada = FechaHoraUtc.Normalizar(destino.FechaProgramada);
+            });
 
         CreateMap<ReporteCreacionDTO, Reporte>();
 

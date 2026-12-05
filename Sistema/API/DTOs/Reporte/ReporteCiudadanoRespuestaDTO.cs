@@ -11,6 +11,7 @@ public class ReporteCiudadanoRespuestaDTO
     public string Descripcion { get; set; } = string.Empty;
     public decimal Latitud { get; set; }
     public decimal Longitud { get; set; }
+    public string? Direccion { get; set; }
     public DateTime FechaRecibido { get; set; }
     public EstatusReporte Estatus { get; set; }
     public string? NumeroContrato { get; set; }

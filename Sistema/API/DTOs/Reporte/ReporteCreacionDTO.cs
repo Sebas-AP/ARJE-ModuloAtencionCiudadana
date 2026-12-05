@@ -20,11 +20,9 @@ public class ReporteCreacionDTO
     [StringLength(2000)]
     public string Descripcion { get; set; } = string.Empty;
 
-    [Required]
     [Range(-90, 90)]
     public decimal Latitud { get; set; }
 
-    [Required]
     [Range(-180, 180)]
     public decimal Longitud { get; set; }
 
@@ -36,4 +34,7 @@ public class ReporteCreacionDTO
 
     [RegularExpression(@"^\d{10}$")]
     public string? TelefonoCiudadano { get; set; }
+
+    [StringLength(300)]
+    public string? Direccion { get; set; }
 }

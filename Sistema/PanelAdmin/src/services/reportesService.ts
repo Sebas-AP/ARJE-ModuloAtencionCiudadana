@@ -36,10 +36,12 @@ export interface ReporteFilterOptions {
   pagina?: number;
   registrosPorPagina?: number;
   estatus?: EstatusReporte;
+  estatusGrupo?: 'pendiente' | 'en proceso' | 'resuelto';
   tipoProblema?: TipoProblema;
   categoria?: string;
   prioridad?: string;
   ordenarPorPrioridad?: boolean;
+  ordenarPor?: 'recientes' | 'prioridad' | 'fecha_asc';
   idCuadrillaAsignada?: number;
   fechaDesde?: string;
   fechaHasta?: string;
@@ -57,6 +59,15 @@ export const reportesService = {
 
       if (filters.estatus) {
         filtered = filtered.filter((r) => r.estatus === filters.estatus);
+      }
+      if (filters.estatusGrupo) {
+        const enProceso = [EstatusReporte.Asignado, EstatusReporte.LevantandoInformacion, EstatusReporte.EnProceso];
+        const resueltos = [EstatusReporte.Completado, EstatusReporte.EnSupervision, EstatusReporte.Cerrado];
+        filtered = filtered.filter((r) => {
+          if (filters.estatusGrupo === 'pendiente') return r.estatus === EstatusReporte.Nuevo;
+          if (filters.estatusGrupo === 'en proceso') return enProceso.includes(r.estatus);
+          return resueltos.includes(r.estatus);
+        });
       }
       if (filters.tipoProblema) {
         filtered = filtered.filter((r) => r.tipoProblema === filters.tipoProblema);
@@ -98,6 +109,7 @@ export const reportesService = {
     if (filters.pagina) params.append('pagina', String(filters.pagina));
     if (filters.registrosPorPagina) params.append('registrosPorPagina', String(filters.registrosPorPagina));
     if (filters.estatus) params.append('estatus', String(filters.estatus));
+    if (filters.estatusGrupo) params.append('estatusGrupo', filters.estatusGrupo);
     if (filters.tipoProblema) params.append('tipoProblema', String(filters.tipoProblema));
     if (filters.categoria) params.append('categoria', filters.categoria);
     if (filters.prioridad && filters.prioridad !== 'todas') {
@@ -106,7 +118,11 @@ export const reportesService = {
       params.append('prioridad', pVal);
     }
     if (filters.ordenarPorPrioridad) params.append('ordenarPorPrioridad', 'true');
+    if (filters.ordenarPor) params.append('ordenarPor', filters.ordenarPor);
     if (filters.idCuadrillaAsignada) params.append('idCuadrillaAsignada', String(filters.idCuadrillaAsignada));
+    if (filters.fechaDesde) params.append('fechaDesde', filters.fechaDesde);
+    if (filters.fechaHasta) params.append('fechaHasta', filters.fechaHasta);
+    if (filters.busqueda) params.append('busqueda', filters.busqueda);
 
     const query = params.toString() ? `?${params.toString()}` : '';
     const { data, total } = await loadRemoteReportes(() => apiClientWithHeaders<ReporteDTO[]>(`/reportes${query}`));
@@ -257,9 +273,16 @@ export const reportesService = {
       if (rep) {
         rep.idCuadrillaAsignada = dto.IdCuadrilla ?? dto.idCuadrilla;
         rep.estatus = EstatusReporte.Asignado;
-        if (dto.TiempoEstimado || dto.tiempoEstimado) {
-          rep.tiempoEstimado = dto.TiempoEstimado ?? dto.tiempoEstimado;
-          rep.tiempoEstimadoUnidad = dto.unidad;
+        const fechaProgramada = dto.FechaProgramada ?? dto.fechaProgramada;
+        const tiempoEstimado = dto.TiempoEstimado ?? dto.tiempoEstimado;
+        if (dto.limpiarFechaProgramada ?? dto.LimpiarFechaProgramada) {
+          rep.fechaProgramada = null;
+        } else if (fechaProgramada) {
+          rep.fechaProgramada = fechaProgramada;
+        }
+        if (tiempoEstimado) {
+          rep.tiempoEstimado = tiempoEstimado;
+          rep.tiempoEstimadoUnidad = dto.unidad ?? 1;
         }
         persistLocalReportes();
       }
@@ -270,8 +293,10 @@ export const reportesService = {
       method: 'PUT',
       body: JSON.stringify({
         idCuadrilla: dto.idCuadrilla || dto.IdCuadrilla,
-        tiempoEstimado: dto.tiempoEstimado || dto.TiempoEstimado,
-        unidad: dto.unidad,
+        tiempoEstimado: dto.tiempoEstimado ?? dto.TiempoEstimado,
+        unidad: dto.unidad ?? 1,
+        fechaProgramada: dto.fechaProgramada ?? dto.FechaProgramada,
+        limpiarFechaProgramada: dto.limpiarFechaProgramada ?? dto.LimpiarFechaProgramada ?? false,
       }),
     });
   },

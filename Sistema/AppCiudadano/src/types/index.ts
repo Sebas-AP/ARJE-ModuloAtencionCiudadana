@@ -32,6 +32,7 @@ export interface ReporteCreacionDTO {
   descripcion: string;
   latitud: number;
   longitud: number;
+  direccion?: string;
   numeroContrato?: string;
   nombreCiudadano?: string;
   telefonoCiudadano?: string;
@@ -115,10 +116,12 @@ export interface ReportePublicoDTO {
   descripcion: string;
   latitud: number;
   longitud: number;
+  direccion?: string;
   fechaRecibido: string;
   estatus: EstatusReporte;
   tiempoEstimado?: number;
   tiempoEstimadoUnidad?: number; // 1 = Horas, 2 = Dias
+  fechaProgramada?: string;
   numeroContrato?: string;
   nombreCiudadano?: string;
   evidencias: EvidenciaPublicoDTO[];
@@ -147,6 +150,7 @@ export interface ReporteCiudadanoRespuestaDTO {
   descripcion: string;
   latitud: number;
   longitud: number;
+  direccion?: string;
   fechaRecibido: string;
   estatus: EstatusReporte;
   numeroContrato?: string;

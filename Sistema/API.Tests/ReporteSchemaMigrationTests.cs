@@ -36,6 +36,8 @@ public sealed class ReporteSchemaMigrationTests : IDisposable
         Assert.Contains("ComentariosResolucion", columns);
         Assert.Contains("FechaSupervision", columns);
         Assert.Contains("NotasSupervision", columns);
+        Assert.Contains("Direccion", columns);
+        Assert.Contains("FechaProgramada", columns);
 
         await using var locationCommand = connection.CreateCommand();
         locationCommand.CommandText = "PRAGMA table_info('SeguimientosUbicacion');";

@@ -75,6 +75,28 @@ public class SupervisorSectorFilteringTests : IAsyncLifetime
                 new SeguimientoUbicacion { IdReporte = 1, IdCuadrilla = 1, Latitud = 1, Longitud = 1, FechaHora = DateTime.UtcNow },
                 new SeguimientoUbicacion { IdReporte = 2, IdCuadrilla = 2, Latitud = 2, Longitud = 2, FechaHora = DateTime.UtcNow });
             await db.SaveChangesAsync();
+
+            db.HistorialMotivosEnProceso.AddRange(
+                new HistorialMotivoEnProceso
+                {
+                    IdReporte = 1,
+                    Motivo = MotivoEnProceso.PidiendoHerramientasYMateriales,
+                    FechaRegistro = DateTime.UtcNow.AddMinutes(-20),
+                },
+                new HistorialMotivoEnProceso
+                {
+                    IdReporte = 1,
+                    Motivo = MotivoEnProceso.LlegandoAlLugar,
+                    FechaRegistro = DateTime.UtcNow.AddMinutes(-10),
+                },
+                new HistorialMotivoEnProceso
+                {
+                    IdReporte = 2,
+                    Motivo = MotivoEnProceso.Otro,
+                    Detalle = "Motivo del sector Sur",
+                    FechaRegistro = DateTime.UtcNow.AddMinutes(-5),
+                });
+            await db.SaveChangesAsync();
         }
 
         await app.StartAsync();
@@ -102,6 +124,28 @@ public class SupervisorSectorFilteringTests : IAsyncLifetime
         var reportes = await response.Content.ReadFromJsonAsync<List<ReporteDtoShape>>();
         var unico = Assert.Single(reportes!);
         Assert.Equal(1, unico.Id);
+    }
+
+    [Fact]
+    public async Task Supervisor_puede_filtrar_reportes_de_su_sector_por_estatus_y_prioridad()
+    {
+        using var enProcesoReq = Authorized(HttpMethod.Get, "/api/reportes?registrosPorPagina=100&estatusGrupo=en%20proceso", SupervisorToken(Sector.Norte));
+        using var enProcesoRes = await client.SendAsync(enProcesoReq);
+        enProcesoRes.EnsureSuccessStatusCode();
+        var enProceso = await enProcesoRes.Content.ReadFromJsonAsync<List<ReporteDtoShape>>();
+        Assert.Single(enProceso!);
+
+        using var resueltoReq = Authorized(HttpMethod.Get, "/api/reportes?registrosPorPagina=100&estatusGrupo=resuelto", SupervisorToken(Sector.Norte));
+        using var resueltoRes = await client.SendAsync(resueltoReq);
+        resueltoRes.EnsureSuccessStatusCode();
+        var resueltos = await resueltoRes.Content.ReadFromJsonAsync<List<ReporteDtoShape>>();
+        Assert.Empty(resueltos!);
+
+        using var prioridadReq = Authorized(HttpMethod.Get, "/api/reportes?registrosPorPagina=100&prioridad=2", SupervisorToken(Sector.Norte));
+        using var prioridadRes = await client.SendAsync(prioridadReq);
+        prioridadRes.EnsureSuccessStatusCode();
+        var porPrioridad = await prioridadRes.Content.ReadFromJsonAsync<List<ReporteDtoShape>>();
+        Assert.Single(porPrioridad!);
     }
 
     [Fact]
@@ -197,6 +241,45 @@ public class SupervisorSectorFilteringTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Supervisor_puede_ver_el_historial_de_motivos_del_reporte_de_su_sector()
+    {
+        using var request = Authorized(HttpMethod.Get, "/api/reportes/1/motivo-proceso/historial", SupervisorToken(Sector.Norte));
+        using var response = await client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+
+        var historial = await response.Content.ReadFromJsonAsync<List<HistorialMotivoShape>>();
+        Assert.Equal(2, historial!.Count);
+        Assert.Equal(MotivoEnProceso.LlegandoAlLugar, (MotivoEnProceso)historial[1].Motivo);
+    }
+
+    [Fact]
+    public async Task Supervisor_no_puede_ver_el_historial_de_motivos_de_otro_sector()
+    {
+        using var request = Authorized(HttpMethod.Get, "/api/reportes/2/motivo-proceso/historial", SupervisorToken(Sector.Norte));
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Supervisor_solo_agrega_los_motivos_de_su_sector_en_el_historial_global()
+    {
+        using var request = Authorized(HttpMethod.Get, "/api/reportes/motivo-proceso/historial", SupervisorToken(Sector.Norte));
+        using var response = await client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+
+        var historial = await response.Content.ReadFromJsonAsync<List<HistorialMotivoShape>>();
+        Assert.Equal(2, historial!.Count);
+        Assert.All(historial, h => Assert.NotEqual(MotivoEnProceso.Otro, (MotivoEnProceso)h.Motivo));
+
+        var adminToken = jwt.GenerarTokenUsuario(new UsuarioSistema { Id = 1, Usuario = "admin", Rol = RolUsuario.Administrador });
+        using var adminRequest = Authorized(HttpMethod.Get, "/api/reportes/motivo-proceso/historial", adminToken);
+        using var adminResponse = await client.SendAsync(adminRequest);
+        adminResponse.EnsureSuccessStatusCode();
+        var historialAdmin = await adminResponse.Content.ReadFromJsonAsync<List<HistorialMotivoShape>>();
+        Assert.Equal(3, historialAdmin!.Count);
+    }
+
     private string SupervisorToken(Sector sector) =>
         jwt.GenerarTokenUsuario(new UsuarioSistema { Id = 50, Usuario = $"sup_{sector}", Rol = RolUsuario.Supervisor, Sector = sector });
 
@@ -209,6 +292,7 @@ public class SupervisorSectorFilteringTests : IAsyncLifetime
 
     private sealed class CuadrillaDtoShape { public int Id { get; set; } public string Nombre { get; set; } = ""; public int? Sector { get; set; } }
     private sealed class ReporteDtoShape { public int Id { get; set; } }
+    private sealed class HistorialMotivoShape { public int Id { get; set; } public int Motivo { get; set; } public string? Detalle { get; set; } }
     private sealed class UltimaUbicacionDtoShape { public int IdCuadrilla { get; set; } }
 
     // Duplicated from ReportAdministrationAuthorizationTests.cs, which declares its own copies

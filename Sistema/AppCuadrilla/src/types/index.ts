@@ -36,6 +36,7 @@ export interface ReporteDTO {
   tiempoEstimado?: number;
   tiempoEstimadoHoras?: number;
   tiempoEstimadoUnidad?: number | null;
+  fechaProgramada?: string | null;
   motivoEnProceso?: number | null;
   motivoEnProcesoDetalle?: string | null;
   motivoResolucion?: number | null;

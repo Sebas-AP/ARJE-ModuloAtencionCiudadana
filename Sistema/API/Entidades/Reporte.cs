@@ -39,6 +39,9 @@ public class Reporte : IId
     [Column(TypeName = "decimal(18,15)")]
     public decimal Longitud { get; set; }
 
+    [StringLength(300)]
+    public string? Direccion { get; set; }
+
     [Required]
     public DateTime FechaRecibido { get; set; } = DateTime.UtcNow;
 
@@ -48,6 +51,10 @@ public class Reporte : IId
     public decimal? TiempoEstimado { get; set; }
 
     public UnidadTiempoEstimado? TiempoEstimadoUnidad { get; set; }
+
+    // Fecha en la que la cuadrilla debe atender el reporte. Es independiente del
+    // tiempo estimado de resolución, por lo que un reporte puede tener ambos.
+    public DateTime? FechaProgramada { get; set; }
 
     public MotivoEnProceso? MotivoEnProceso { get; set; }
 

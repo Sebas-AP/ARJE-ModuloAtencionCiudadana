@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   CheckCircle2,
   Clock,
+  Calendar,
   AlertTriangle,
   ChevronDown,
   Navigation,
@@ -24,6 +25,7 @@ import { useUbicacionesCuadrillas } from '../hooks/useUbicacionesCuadrillas';
 import { toCrewMapPositions } from '../services/ubicacionesModel';
 import { reportesService } from '../services/reportesService';
 import { HistorialMotivoProceso } from '../components/HistorialMotivoProceso';
+import { fechaAtencionIso, toLocalDateInput } from '../utils/atencion';
 
 interface SeguimientoScreenProps {
   reporte: ReporteDTO;
@@ -59,10 +61,16 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
   );
   const [showTiempoEstimadoBox, setShowTiempoEstimadoBox] = useState<boolean>(false);
   const [tiempoEstimadoMinutos, setTiempoEstimadoMinutos] = useState<string>(
-    reporte.tiempoEstimado ? String(reporte.tiempoEstimado) : '2'
+    reporte.tiempoEstimado == null
+      ? '2'
+      : reporte.tiempoEstimadoUnidad === 2
+        ? String(reporte.tiempoEstimado * 24)
+        : String(reporte.tiempoEstimado)
   );
-  // 1 = Horas, 2 = Días (mismas unidades que usa AppCuadrilla).
-  const [tiempoEstimadoUnidad, setTiempoEstimadoUnidad] = useState<number>(reporte.tiempoEstimadoUnidad || 1);
+  const [fechaProgramada, setFechaProgramada] = useState<string>(
+    toLocalDateInput(reporte.fechaProgramada)
+  );
+  const [showFechaAtencion, setShowFechaAtencion] = useState<boolean>(!!reporte.fechaProgramada);
   const [ubicacionMarcada, setUbicacionMarcada] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | undefined>();
@@ -99,6 +107,11 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
       setCurrentReporte(prev => prev ? { ...prev, ...reporte } : null);
     }
   }, [reporte]);
+
+  useEffect(() => {
+    setFechaProgramada(toLocalDateInput(reporte.fechaProgramada));
+    setShowFechaAtencion(!!reporte.fechaProgramada);
+  }, [reporte.fechaProgramada]);
 
   const handleReevaluarPrioridad = async () => {
     if (!currentReporte) return;
@@ -144,10 +157,30 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
     setTimeout(() => setUbicacionMarcada(false), 3000);
   };
 
-  // Confirmar atención del reporte con tiempo estimado (Figma Comentario #11)
+  // Confirmar atención del reporte con tiempo estimado y/o fecha (Figma Comentario #11)
   const handleConfirmarAtencion = async () => {
     if (!currentReporte) return;
-    const valor = parseFloat(tiempoEstimadoMinutos) || 2;
+    const valor = tiempoEstimadoMinutos ? parseFloat(tiempoEstimadoMinutos) : undefined;
+    if (valor !== undefined && (!Number.isFinite(valor) || valor < 1 || valor > 720)) {
+      alert('Ingresa un tiempo estimado entre 1 y 720 horas.');
+      return;
+    }
+
+    const hoy = toLocalDateInput();
+    let fechaIso: string | undefined;
+    if (showFechaAtencion) {
+      if (!fechaProgramada) {
+        alert('Selecciona la fecha de atención o quita la fecha para asignar solo horas.');
+        return;
+      }
+      if (fechaProgramada < hoy) {
+        alert('La fecha de atención no puede ser anterior a hoy.');
+        return;
+      }
+      fechaIso = fechaAtencionIso(fechaProgramada);
+    }
+
+    const limpiarFecha = !showFechaAtencion && !!currentReporte.fechaProgramada;
     const crewObj = cuadrillas.find((c) => c.nombre === selectedCuadrilla);
     if (!crewObj) {
       alert('Selecciona una cuadrilla para asignar.');
@@ -159,7 +192,9 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
       await reportesService.asignarCuadrilla(currentReporte.id, {
         idCuadrilla: crewObj.id,
         tiempoEstimado: valor,
-        unidad: tiempoEstimadoUnidad,
+        unidad: 1,
+        fechaProgramada: fechaIso,
+        limpiarFechaProgramada: limpiarFecha,
       });
 
       setCurrentReporte((prev) => prev ? {
@@ -167,8 +202,9 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
         estatus: EstatusReporte.Asignado,
         idCuadrillaAsignada: crewObj.id,
         cuadrillaAsignadaNombre: crewObj.nombre,
-        tiempoEstimado: valor,
-        tiempoEstimadoUnidad,
+        tiempoEstimado: valor ?? prev.tiempoEstimado,
+        tiempoEstimadoUnidad: valor != null ? 1 : prev.tiempoEstimadoUnidad,
+        fechaProgramada: limpiarFecha ? null : fechaIso ?? prev.fechaProgramada,
       } : null);
 
       if (onActualizarReporte) {
@@ -177,7 +213,8 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
           idCuadrillaAsignada: crewObj.id,
           cuadrillaAsignadaNombre: crewObj.nombre,
           tiempoEstimado: valor,
-          tiempoEstimadoUnidad,
+          tiempoEstimadoUnidad: valor != null ? 1 : undefined,
+          fechaProgramada: limpiarFecha ? null : fechaIso,
         });
       }
       setShowTiempoEstimadoBox(false);
@@ -425,7 +462,13 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
             "{currentReporte?.descripcion || 'Fuga de agua en la vía pública con derrame continuo sobre banqueta.'}"
           </div>
 
-          {currentReporte?.id && <HistorialMotivoProceso reporteId={currentReporte.id} />}
+          {currentReporte?.id && (
+            <HistorialMotivoProceso
+              reporteId={currentReporte.id}
+              motivoActual={currentReporte.motivoEnProceso}
+              detalleActual={currentReporte.motivoEnProcesoDetalle}
+            />
+          )}
 
           {/* Mapa de Ubicación con Botón para Marcar Ubicación (Figma Comentario #11) */}
           <div>
@@ -570,8 +613,19 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
               <StatusBadge estatus={currentReporte.estatus} size="md" />
             </div>
 
-            {/* Tiempo estimado actual */}
-            {currentReporte.tiempoEstimado && (
+            {/* Fecha de atención y tiempo estimado (pueden coexistir) */}
+            {currentReporte.fechaProgramada && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '13.5px', color: '#64748B', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <Calendar size={14} color="#F36B2E" />
+                  Fecha de atención
+                </span>
+                <span style={{ fontSize: '13.5px', color: '#F36B2E', fontWeight: 800 }}>
+                  {new Date(currentReporte.fechaProgramada).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}
+                </span>
+              </div>
+            )}
+            {currentReporte.tiempoEstimado != null && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '13.5px', color: '#64748B', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <Clock size={14} color="#F36B2E" />
@@ -579,6 +633,19 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                 </span>
                 <span style={{ fontSize: '13.5px', color: '#F36B2E', fontWeight: 800 }}>
                   {currentReporte.tiempoEstimado} {currentReporte.tiempoEstimadoUnidad === 2 ? 'días' : 'horas'}
+                </span>
+              </div>
+            )}
+
+            {/* Dirección de referencia */}
+            {currentReporte.direccion && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+                <span style={{ fontSize: '13.5px', color: '#64748B', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                  <MapPin size={14} color="#0057D9" />
+                  Dirección
+                </span>
+                <span style={{ fontSize: '13px', color: '#19244E', fontWeight: 600, textAlign: 'right' }}>
+                  {currentReporte.direccion}
                 </span>
               </div>
             )}
@@ -847,14 +914,15 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                   }}
                 >
                   <Clock size={15} color="#F36B2E" />
-                  <span>Asignar tiempo estimado de resolución:</span>
+                  <span>Asignar tiempo estimado de resolución (horas):</span>
                 </label>
 
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
                   <input
                     type="number"
                     min="1"
-                    step="0.5"
+                    max="720"
+                    step="1"
                     value={tiempoEstimadoMinutos}
                     onChange={(e) => setTiempoEstimadoMinutos(e.target.value)}
                     placeholder="ej. 2"
@@ -870,22 +938,7 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                       backgroundColor: '#FFFFFF',
                     }}
                   />
-                  <select
-                    value={tiempoEstimadoUnidad}
-                    onChange={(e) => setTiempoEstimadoUnidad(Number(e.target.value))}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: '6px',
-                      border: '1px solid #F97316',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      color: '#9A3412',
-                      backgroundColor: '#FFFFFF',
-                    }}
-                  >
-                    <option value={1}>Horas</option>
-                    <option value={2}>Días</option>
-                  </select>
+                  <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#9A3412' }}>horas</span>
                 </div>
 
                 {/* Accesos rápidos de tiempo */}
@@ -910,6 +963,54 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
                     </button>
                   ))}
                 </div>
+
+                {/* Fecha de atención (independiente del tiempo en horas) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFechaAtencion((v) => !v);
+                    if (showFechaAtencion) setFechaProgramada('');
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 10px',
+                    marginBottom: '10px',
+                    borderRadius: '6px',
+                    border: showFechaAtencion ? '1px solid #EA580C' : '1px solid #FED7AA',
+                    backgroundColor: showFechaAtencion ? '#FFF7ED' : '#FFFFFF',
+                    color: '#9A3412',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Calendar size={14} />
+                  {showFechaAtencion ? 'Quitar fecha de atención' : 'Asignar fecha de atención'}
+                </button>
+
+                {showFechaAtencion && (
+                  <input
+                    type="date"
+                    value={fechaProgramada}
+                    min={toLocalDateInput()}
+                    onChange={(e) => setFechaProgramada(e.target.value)}
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      padding: '8px 12px',
+                      marginBottom: '10px',
+                      borderRadius: '6px',
+                      border: '1px solid #F97316',
+                      fontSize: '13.5px',
+                      color: '#19244E',
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  />
+                )}
 
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button
@@ -993,7 +1094,17 @@ export const SeguimientoScreen: React.FC<SeguimientoScreenProps> = ({
             ) : puedeOperar && !showTiempoEstimadoBox ? (
               <button
                 onClick={() => {
-                  // Figma Comentario #11: Mostrar recuadro para asignar tiempo estimado
+                  // Figma Comentario #11: Mostrar recuadro para asignar tiempo/fecha
+                  const actual = currentReporte;
+                  setTiempoEstimadoMinutos(
+                    actual?.tiempoEstimado == null
+                      ? '2'
+                      : actual.tiempoEstimadoUnidad === 2
+                        ? String(actual.tiempoEstimado * 24)
+                        : String(actual.tiempoEstimado)
+                  );
+                  setFechaProgramada(toLocalDateInput(actual?.fechaProgramada));
+                  setShowFechaAtencion(!!actual?.fechaProgramada);
                   setShowTiempoEstimadoBox(true);
                 }}
                 style={{

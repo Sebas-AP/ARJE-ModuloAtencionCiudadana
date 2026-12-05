@@ -116,8 +116,15 @@ export const ConsultaReportesScreen = () => {
 
   const getTiempoEstimado = (item: ReportePublicoDTO) => {
     if (item.estatus === EstatusReporte.Completado || item.estatus === EstatusReporte.Cerrado) return 'Completado';
-    if (item.tiempoEstimado == null) return 'Por definir';
-    return formatTiempoEstimado(item.tiempoEstimado, item.tiempoEstimadoUnidad);
+    const partes: string[] = [];
+    if (item.tiempoEstimado != null) {
+      partes.push(formatTiempoEstimado(item.tiempoEstimado, item.tiempoEstimadoUnidad));
+    }
+    if (item.fechaProgramada) {
+      const d = new Date(item.fechaProgramada);
+      partes.push(isNaN(d.getTime()) ? 'Fecha programada' : d.toLocaleDateString('es-MX'));
+    }
+    return partes.length ? partes.join(' · ') : 'Por definir';
   };
 
   const formatFecha = (isoString?: string) => {
@@ -169,11 +176,18 @@ export const ConsultaReportesScreen = () => {
         {/* Fecha de registro */}
         <Text style={styles.dateText}>Fecha de registro: {formatFecha(item.fechaRecibido)}</Text>
 
+        {!!item.direccion && (
+          <View style={styles.addressRow}>
+            <Ionicons name="location-outline" size={15} color={COLORS.textSecondary} />
+            <Text numberOfLines={2} style={styles.addressText}>{item.direccion}</Text>
+          </View>
+        )}
+
         {/* Espera estimada */}
         <View style={styles.estimateRow}>
           <MaterialCommunityIcons name="clock-outline" size={15} color={COLORS.textSecondary} />
           <Text style={styles.estimateText}>
-            Espera estimada: <Text style={styles.estimateValue}>{tiempo}</Text>
+            Atención: <Text style={styles.estimateValue}>{tiempo}</Text>
           </Text>
         </View>
       </TouchableOpacity>
@@ -500,6 +514,17 @@ const styles = StyleSheet.create({
   estimateValue: {
     fontWeight: FONT_WEIGHTS.semibold,
     color: COLORS.textDark,
+  },
+  addressRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    marginBottom: SPACING.xs,
+  },
+  addressText: {
+    flex: 1,
+    fontSize: FONT_SIZES.xs,
+    color: COLORS.textSecondary,
   },
   loadingBox: {
     paddingVertical: SPACING.xxl,

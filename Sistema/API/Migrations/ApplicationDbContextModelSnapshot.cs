@@ -164,10 +164,17 @@ namespace ARJE.Api.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<string>("Direccion")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<int>("Estatus")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(1);
+
+                    b.Property<DateTime?>("FechaProgramada")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("FechaRecibido")
                         .ValueGeneratedOnAdd()

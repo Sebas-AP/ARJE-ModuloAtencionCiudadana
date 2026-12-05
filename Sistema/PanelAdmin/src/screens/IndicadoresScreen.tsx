@@ -67,7 +67,28 @@ export const IndicadoresScreen: React.FC<IndicadoresScreenProps> = ({
   const refMotivosResolucion = useRef<Chart<'bar'> | undefined>(undefined);
 
   useEffect(() => {
-    reportesService.getHistorialMotivoProcesoGlobal().then(setHistorialMotivoProceso).catch(() => setHistorialMotivoProceso([]));
+    let activo = true;
+
+    const cargarHistorial = () => {
+      reportesService
+        .getHistorialMotivoProcesoGlobal()
+        .then((data) => { if (activo) setHistorialMotivoProceso(data); })
+        // Si falla un refresco conservamos los últimos datos buenos.
+        .catch(() => undefined);
+    };
+
+    cargarHistorial();
+    const interval = window.setInterval(cargarHistorial, 30_000);
+    const alVolverALaPestana = () => cargarHistorial();
+    window.addEventListener('focus', alVolverALaPestana);
+    document.addEventListener('visibilitychange', alVolverALaPestana);
+
+    return () => {
+      activo = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', alVolverALaPestana);
+      document.removeEventListener('visibilitychange', alVolverALaPestana);
+    };
   }, []);
 
   // Datos para gráfica temporal - calcular desde reportes reales

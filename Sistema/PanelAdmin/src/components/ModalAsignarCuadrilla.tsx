@@ -1,20 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { X, Users, Clock, CheckCircle2 } from 'lucide-react';
+import { X, Users, Clock, Calendar, CheckCircle2 } from 'lucide-react';
 import { ReporteDTO, CuadrillaDTO, EstatusCuadrilla } from '../types';
 import { cuadrillasService } from '../services/cuadrillasService';
 import { CuadrillaStatusBadge } from './StatusBadge';
+import { fechaAtencionIso, toLocalDateInput } from '../utils/atencion';
 
-// 1 = Horas, 2 = Días (mismas unidades que usa AppCuadrilla).
-const UNIDAD_TIEMPO_OPTIONS = [
-  { value: 1, label: 'Horas' },
-  { value: 2, label: 'Días' },
-];
+const HORAS_MAXIMAS = 720;
+
+// El registro puede venir en días (capturado por la cuadrilla). En el panel se
+// edita siempre en horas, así que se convierte para no cambiar el significado.
+const horasIniciales = (reporte: ReporteDTO): string => {
+  if (reporte.tiempoEstimado == null) return '2';
+  return reporte.tiempoEstimadoUnidad === 2
+    ? String(reporte.tiempoEstimado * 24)
+    : String(reporte.tiempoEstimado);
+};
 
 interface ModalAsignarCuadrillaProps {
   reporte: ReporteDTO;
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (idCuadrilla: number, tiempoEstimado?: number, unidad?: number, cuadrillaNombre?: string) => Promise<void>;
+  onConfirm: (
+    idCuadrilla: number,
+    tiempoEstimado?: number,
+    unidad?: number,
+    cuadrillaNombre?: string,
+    fechaProgramada?: string,
+    limpiarFechaProgramada?: boolean
+  ) => Promise<void>;
 }
 
 export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
@@ -28,9 +41,12 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
     reporte.idCuadrillaAsignada || null
   );
   const [tiempoEstimado, setTiempoEstimado] = useState<string>(
-    reporte.tiempoEstimado ? String(reporte.tiempoEstimado) : '2'
+    horasIniciales(reporte)
   );
-  const [unidad, setUnidad] = useState<number>(reporte.tiempoEstimadoUnidad || 1);
+  const [fechaProgramada, setFechaProgramada] = useState<string>(
+    toLocalDateInput(reporte.fechaProgramada)
+  );
+  const [showDatePicker, setShowDatePicker] = useState<boolean>(!!reporte.fechaProgramada);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +55,10 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
     if (isOpen) {
       setLoading(true);
       setError(null);
+      setSelectedCuadrillaId(reporte.idCuadrillaAsignada || null);
+      setTiempoEstimado(horasIniciales(reporte));
+      setFechaProgramada(toLocalDateInput(reporte.fechaProgramada));
+      setShowDatePicker(!!reporte.fechaProgramada);
       cuadrillasService
         .getAll()
         .then((list) => {
@@ -56,9 +76,11 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
         })
         .finally(() => setLoading(false));
     }
-  }, [isOpen]);
+  }, [isOpen, reporte.id]);
 
   if (!isOpen) return null;
+
+  const todayStr = toLocalDateInput();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,12 +89,32 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
       return;
     }
 
+    const valor = tiempoEstimado ? parseFloat(tiempoEstimado) : undefined;
+    if (valor !== undefined && (!Number.isFinite(valor) || valor < 1 || valor > HORAS_MAXIMAS)) {
+      setError(`Ingresa un tiempo estimado entre 1 y ${HORAS_MAXIMAS} horas.`);
+      return;
+    }
+
+    let fechaIso: string | undefined;
+    if (showDatePicker) {
+      if (!fechaProgramada) {
+        setError('Selecciona la fecha de atención o quita la fecha para asignar solo horas.');
+        return;
+      }
+      if (fechaProgramada < todayStr) {
+        setError('La fecha de atención no puede ser anterior a hoy.');
+        return;
+      }
+      fechaIso = fechaAtencionIso(fechaProgramada);
+    }
+
+    const limpiarFecha = !showDatePicker && !!reporte.fechaProgramada;
+
     setSubmitting(true);
     setError(null);
     try {
       const crew = cuadrillas.find((c) => c.id === selectedCuadrillaId);
-      const valor = tiempoEstimado ? parseFloat(tiempoEstimado) : undefined;
-      await onConfirm(selectedCuadrillaId, valor, unidad, crew?.nombre);
+      await onConfirm(selectedCuadrillaId, valor, 1, crew?.nombre, fechaIso, limpiarFecha);
       onClose();
     } catch (err: any) {
       setError(err?.message || 'Error al asignar cuadrilla');
@@ -239,13 +281,14 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
               }}
             >
               <Clock size={16} style={{ color: '#253C96' }} />
-              Tiempo estimado de resolución:
+              Tiempo estimado de resolución (horas):
             </label>
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <input
                 type="number"
                 min="1"
-                step="0.5"
+                max={HORAS_MAXIMAS}
+                step="1"
                 value={tiempoEstimado}
                 onChange={(e) => setTiempoEstimado(e.target.value)}
                 placeholder="Ej. 2"
@@ -257,29 +300,66 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                   fontSize: '14px',
                   color: '#1E293B',
                   outline: 'none',
-                }}
-              />
-              <select
-                value={unidad}
-                onChange={(e) => setUnidad(Number(e.target.value))}
-                style={{
-                  padding: '10px 14px',
-                  borderRadius: '8px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '14px',
-                  color: '#1E293B',
-                  outline: 'none',
                   backgroundColor: '#FFFFFF',
                 }}
-              >
-                {UNIDAD_TIEMPO_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
+              />
+              <span style={{ fontSize: '13px', fontWeight: 700, color: '#475569' }}>horas</span>
             </div>
-            <span style={{ fontSize: '11.5px', color: '#64748B', display: 'block', marginTop: '4px' }}>
-              Estimación inicial que se enviará a la cuadrilla (CU-08). Misma unidad que verá la cuadrilla en la app.
-            </span>
+
+            <div style={{ marginTop: '12px' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDatePicker((v) => !v);
+                  if (showDatePicker) setFechaProgramada('');
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  border: showDatePicker ? '1px solid #253C96' : '1px solid #CBD5E1',
+                  backgroundColor: showDatePicker ? '#EFF6FF' : '#FFFFFF',
+                  color: '#253C96',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <Calendar size={15} />
+                {showDatePicker ? 'Quitar fecha de atención' : 'Asignar fecha de atención'}
+              </button>
+
+              {showDatePicker && (
+                <div style={{ marginTop: '10px' }}>
+                  <input
+                    type="date"
+                    value={fechaProgramada}
+                    min={todayStr}
+                    onChange={(e) => setFechaProgramada(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '14px',
+                      color: '#1E293B',
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  />
+                  <span style={{ fontSize: '11.5px', color: '#64748B', display: 'block', marginTop: '4px' }}>
+                    Día en que la cuadrilla debe atender el reporte. No se permiten fechas pasadas.
+                  </span>
+                </div>
+              )}
+
+              <span style={{ fontSize: '11.5px', color: '#64748B', display: 'block', marginTop: '6px' }}>
+                Puedes asignar horas, una fecha o ambas. La cuadrilla verá los dos datos en su app.
+              </span>
+            </div>
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
